@@ -11,7 +11,9 @@
     "test:unit": "pnpm --filter @civblogs/shared test && pnpm --filter @civblogs/api test && pnpm --filter @civblogs/web test",
     "test:e2e": "pnpm --filter @civblogs/web test:e2e",
     "dev:api": "pnpm --filter @civblogs/shared build && pnpm --filter @civblogs/api dev",
-    "dev:web": "pnpm --filter @civblogs/web dev"
+    "dev:web": "pnpm --filter @civblogs/web dev",
+    "render:build:api": "pnpm --filter @civblogs/shared build && pnpm --filter @civblogs/api build",
+    "render:build:web": "pnpm --filter @civblogs/shared build && pnpm --filter @civblogs/web build"
   },
   "engines": {
     "node": ">=20"

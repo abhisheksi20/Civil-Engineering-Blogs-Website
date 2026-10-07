@@ -13,10 +13,7 @@ services:
     runtime: node
     plan: free
     healthCheckPath: /health
-    buildCommand: >-
-      pnpm install --frozen-lockfile
-      && pnpm --filter @civblogs/shared build
-      && pnpm --filter @civblogs/api build
+    buildCommand: pnpm install --frozen-lockfile && pnpm run render:build:api
     startCommand: pnpm --filter @civblogs/api start:prod
     envVars:
       - key: NODE_ENV
@@ -46,10 +43,7 @@ services:
     name: civblogs-web
     runtime: node
     plan: free
-    buildCommand: >-
-      pnpm install --frozen-lockfile
-      && pnpm --filter @civblogs/shared build
-      && pnpm --filter @civblogs/web build
+    buildCommand: pnpm install --frozen-lockfile && pnpm run render:build:web
     startCommand: pnpm --filter @civblogs/web start
     envVars:
       - key: NODE_ENV
