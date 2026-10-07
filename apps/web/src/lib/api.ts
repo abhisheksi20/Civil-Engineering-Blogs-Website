@@ -41,6 +41,8 @@ export async function apiFetch<T>(
   const response = await fetch(`${apiBaseUrl()}${path}`, {
     ...init,
     headers,
+    // Never cache authenticated BFF responses (same URL, different Bearer → stale 401).
+    cache: init.cache ?? "no-store",
   });
 
   if (response.status === 204) {

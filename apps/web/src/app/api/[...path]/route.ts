@@ -26,6 +26,11 @@ async function proxyRequest(request: NextRequest, pathSegments: string[]) {
     headers.set(key, value);
   });
 
+  const authorization = request.headers.get("authorization");
+  if (authorization) {
+    headers.set("authorization", authorization);
+  }
+
   const hasBody = !["GET", "HEAD"].includes(request.method);
   const upstream = await fetch(url, {
     method: request.method,
@@ -43,6 +48,9 @@ async function proxyRequest(request: NextRequest, pathSegments: string[]) {
     if (lower === "transfer-encoding") return;
     response.headers.set(key, value);
   });
+
+  response.headers.set("Cache-Control", "no-store, private");
+  response.headers.set("Vary", "Authorization");
 
   return response;
 }

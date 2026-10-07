@@ -25,6 +25,7 @@ describe("apiFetch", () => {
     const [, init] = fetchMock.mock.calls[0]!;
     const headers = init?.headers as Headers;
     expect(headers.get("Authorization")).toBe("Bearer my-session");
+    expect(init?.cache).toBe("no-store");
   });
 
   it("throws ApiError with code on failed response", async () => {

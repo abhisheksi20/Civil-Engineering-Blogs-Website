@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { AlertBanner } from "@/components/ui/alert-banner";
 import { Button } from "@/components/ui/button";
+import { syncAuthFromSession } from "@/lib/auth-client";
 import { ApiError, apiFetch } from "@/lib/api";
 import { setSessionToken } from "@/lib/session-token";
 import { useAuthStore, type AuthUser } from "@/stores/auth-store";
@@ -30,9 +31,19 @@ export default function RegisterPage() {
           password: form.get("password"),
         }),
       });
+      if (!data.sessionToken || !data.user) {
+        throw new ApiError(502, "Invalid registration response from server");
+      }
       setSessionToken(data.sessionToken);
       setUser(data.user);
       setLoaded(true);
+      const verified = await syncAuthFromSession();
+      if (!verified) {
+        throw new ApiError(
+          401,
+          "Session could not be verified. Check web service API_URL and API health.",
+        );
+      }
       router.push("/write");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Registration failed");
