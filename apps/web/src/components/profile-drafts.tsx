@@ -3,6 +3,7 @@
 import { PenLine } from "lucide-react";
 import Link from "next/link";
 import { m } from "motion/react";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArticleCard, type ArticleCardData } from "@/components/article-card";
 import { ArticleFeedSkeleton } from "@/components/skeletons/article-card-skeleton";
@@ -16,6 +17,7 @@ type ProfileDraftsProps = {
 };
 
 export function ProfileDrafts({ profileSlug }: ProfileDraftsProps) {
+  const pathname = usePathname();
   const user = useAuthStore((s) => s.user);
   const loaded = useAuthStore((s) => s.loaded);
   const [drafts, setDrafts] = useState<ArticleCardData[] | null>(null);
@@ -27,6 +29,7 @@ export function ProfileDrafts({ profileSlug }: ProfileDraftsProps) {
     if (!isOwner) return;
 
     let cancelled = false;
+    setDrafts(null);
 
     async function load() {
       try {
@@ -53,7 +56,7 @@ export function ProfileDrafts({ profileSlug }: ProfileDraftsProps) {
     return () => {
       cancelled = true;
     };
-  }, [isOwner]);
+  }, [isOwner, profileSlug, pathname]);
 
   if (!isOwner) return null;
 

@@ -61,6 +61,8 @@ export default function EditArticlePage() {
           return;
         }
 
+        const status =
+          data.article.status === "published" ? "published" : "draft";
         setInitial({
           articleId: data.article.id,
           slug: data.article.slug,
@@ -70,6 +72,7 @@ export default function EditArticlePage() {
           domains: data.article.domains,
           tags: data.article.tags ?? [],
           contentType: data.article.contentType,
+          status,
         });
       } catch (err) {
         if (!cancelled) {

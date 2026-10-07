@@ -32,6 +32,7 @@ export type WriteArticleInitial = {
   domains: string[];
   tags: string[];
   contentType: string;
+  status: "draft" | "published";
 };
 
 type WriteArticleFormProps = {
@@ -43,6 +44,7 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
   const router = useRouter();
   const formId = "write-form";
   const isEdit = mode === "edit" && initial;
+  const isPublishedEdit = isEdit && initial.status === "published";
 
   const [content, setContent] = useState<TipTapDoc>(
     initial?.content ?? {
@@ -55,7 +57,11 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
   const [saving, setSaving] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(true);
 
-  async function save(status: "draft" | "published", e?: FormEvent) {
+  /** `keep` = save fields only; do not change publish state (edit published posts). */
+  async function save(
+    intent: "draft" | "published" | "keep",
+    e?: FormEvent,
+  ) {
     e?.preventDefault();
 
     const form = document.getElementById(formId) as HTMLFormElement | null;
@@ -77,7 +83,7 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
       setSettingsOpen(true);
       return;
     }
-    if (status === "published" && isEmptyTipTapDoc(content)) {
+    if (intent === "published" && isEmptyTipTapDoc(content)) {
       setError("Write some content before publishing.");
       return;
     }
@@ -85,15 +91,16 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
     setSaving(true);
     setError(null);
 
-    const payload = {
+    const payload: Record<string, unknown> = {
       title,
       subtitle: String(data.get("subtitle") ?? "").trim() || undefined,
       content,
       domains,
       tags,
       contentType: data.get("contentType"),
-      status,
     };
+    if (intent === "draft") payload.status = "draft";
+    if (intent === "published") payload.status = "published";
 
     try {
       if (isEdit) {
@@ -135,11 +142,17 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
 
       <div className="mb-6 flex items-baseline justify-between gap-3">
         <p className="text-sm text-neutral-500">
-          {isEdit ? "Editing" : "New post"} · {wordCount} words
+          {isEdit ? "Editing" : "New post"}
+          {isEdit ? ` · ${initial.status === "published" ? "Published" : "Draft"}` : null} ·{" "}
+          {wordCount} words
         </p>
       </div>
 
-      <form id={formId} className="space-y-0" onSubmit={(e) => save("draft", e)}>
+      <form
+        id={formId}
+        className="space-y-0"
+        onSubmit={(e) => save(isPublishedEdit ? "keep" : "draft", e)}
+      >
         <input
           name="title"
           required
@@ -242,20 +255,41 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
           <AlertBanner className="mt-4" message={error} onDismiss={() => setError(null)} />
         ) : null}
 
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Button type="submit" variant="outline" loading={saving}>
-            {!saving ? <Save className="size-3.5 shrink-0" aria-hidden /> : null}
-            {isEdit ? "Update draft" : "Save draft"}
-          </Button>
+        <div className="mt-6 flex flex-wrap items-center gap-3">
           <Button
-            type="button"
+            type="submit"
+            variant={isPublishedEdit ? "default" : "outline"}
             loading={saving}
-            onClick={() => save("published")}
-            className="bg-neutral-900 text-white hover:bg-neutral-800 hover:text-white"
+            className={
+              isPublishedEdit
+                ? "bg-neutral-900 text-white hover:bg-neutral-800 hover:text-white"
+                : undefined
+            }
           >
-            {!saving ? <Send className="size-3.5 shrink-0" aria-hidden /> : null}
-            Publish
+            {!saving ? <Save className="size-3.5 shrink-0" aria-hidden /> : null}
+            {isPublishedEdit ? "Save changes" : "Save draft"}
           </Button>
+          {!isPublishedEdit ? (
+            <Button
+              type="button"
+              loading={saving}
+              onClick={() => save("published")}
+              className="bg-neutral-900 text-white hover:bg-neutral-800 hover:text-white"
+            >
+              {!saving ? <Send className="size-3.5 shrink-0" aria-hidden /> : null}
+              Publish
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="ghost"
+              loading={saving}
+              onClick={() => save("draft")}
+              className="text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+            >
+              Revert to draft
+            </Button>
+          )}
         </div>
       </form>
     </div>

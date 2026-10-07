@@ -5,9 +5,11 @@ import { ProfileDrafts } from "@/components/profile-drafts";
 import { ProfilePublishedArticles } from "@/components/profile-published-articles";
 import { API_URL } from "@/lib/api";
 
+export const dynamic = "force-dynamic";
+
 async function getProfile(slug: string) {
   try {
-    const res = await fetch(`${API_URL}/api/users/${slug}`, { next: { revalidate: 30 } });
+    const res = await fetch(`${API_URL}/api/users/${slug}`, { cache: "no-store" });
     if (!res.ok) return null;
     return res.json() as Promise<{
     user: {
@@ -26,7 +28,7 @@ async function getProfile(slug: string) {
 async function getArticles(authorId: string) {
   try {
     const res = await fetch(`${API_URL}/api/articles?authorId=${authorId}`, {
-      next: { revalidate: 30 },
+      cache: "no-store",
     });
     if (!res.ok) return { items: [] as ArticleCardData[] };
     return res.json() as Promise<{ items: ArticleCardData[] }>;
