@@ -65,8 +65,10 @@ pnpm install --frozen-lockfile && pnpm run render:build:web
 **Web — Start command:**
 
 ```bash
-pnpm --filter @civblogs/web start
+pnpm --filter @civblogs/web start:prod
 ```
+
+(`next.config.ts` uses `output: "standalone"` — do not use plain `next start` on Render.)
 
 Do **not** set fixed `PORT` in env — Render injects `PORT`; the API and Next read it.
 
@@ -80,17 +82,125 @@ npm install -g pnpm@12.8.1 && pnpm install --frozen-lockfile && ...
 
 ---
 
-## Blueprint
+## Recommended order (manual setup)
 
-Use **`render.yaml`** at repo root: **New → Blueprint**, connect Git. It provisions Postgres + API + web with the commands above.
+| Step | What | Why |
+|------|------|-----|
+| **1** | Postgres + connect Git | API needs `DATABASE_URL`. |
+| **3** | Create **Web** service (below) | Gives you the public **web URL** for `WEB_ORIGIN`. |
+| **4** | Create **API** service (build/start only; env below) | Gives you the public **API URL** for `API_ORIGIN` / `API_URL`. |
+| **2** | Set **origins** on API + `API_URL` on web | API **will not start** until `WEB_ORIGIN` and `API_ORIGIN` are valid. |
+| **5** | Redeploy API, then web | Migrations run on API boot (`start:prod`). |
 
-After deploy, set in the Render dashboard:
+You only need services **created** (with stable names) to know URLs — they do not have to be healthy before Step 2. Example: name the web service `civblogs-web` → `https://civblogs-web.onrender.com`.
 
-| Service | Variable | Value |
-|---------|----------|--------|
-| API | `WEB_ORIGIN` | `https://<civblogs-web>.onrender.com` |
-| API | `API_ORIGIN` | `https://<civblogs-api>.onrender.com` |
-| Web | `API_URL` | `https://<civblogs-api>.onrender.com` |
+---
+
+## Step 3 — Deploy the Web service (Next.js)
+
+Do this on the **same Git repo** as the API. **Root Directory** = repo root (not `apps/web`).
+
+1. **Dashboard** → **New +** → **Web Service**.
+2. Connect your **Git** provider and select the **CivBlogs** repository.
+3. **Name:** e.g. `civblogs-web` (this becomes part of your URL).
+4. **Region:** same as Postgres/API when possible.
+5. **Branch:** `main` (or your default).
+6. **Runtime:** **Node**.
+7. **Instance type:** Free (if using free tier).
+
+**Build & Deploy**
+
+| Field | Value |
+|-------|--------|
+| **Root Directory** | *(leave empty — monorepo root)* |
+| **Build Command** | `pnpm install --frozen-lockfile && pnpm run render:build:web` |
+| **Start Command** | `pnpm --filter @civblogs/web start:prod` |
+
+If `render:build:web` is not in your deployed commit yet, use:
+
+`pnpm install --frozen-lockfile && pnpm --filter @civblogs/shared build && pnpm --filter @civblogs/web build`
+
+Do **not** use any command containing `corepack enable`.
+
+**Environment (first deploy)**
+
+| Key | Value |
+|-----|--------|
+| `NODE_ENV` | `production` |
+| `API_URL` | Your API’s public URL, e.g. `https://civblogs-api.onrender.com` (set when the API service exists — same host you will use for `API_ORIGIN`) |
+
+`NEXT_PUBLIC_API_URL` is optional for this app (browser uses same-origin `/api/*`). You can omit it or set it to the same as `API_URL`.
+
+**Advanced**
+
+- Do **not** set `PORT` — Render injects it; `next start` uses it automatically.
+- First web deploy may succeed even if the API is still down; pages that fetch the API will error until Step 5.
+
+**Create Web Service** → wait for build. Copy the **Web URL** from the service header (for Step 2 `WEB_ORIGIN`).
+
+---
+
+## Step 4 — Deploy the API service (Fastify)
+
+1. **New +** → **Web Service** → same repo.
+2. **Name:** e.g. `civblogs-api`.
+3. **Runtime:** Node; same region as Postgres.
+
+| Field | Value |
+|-------|--------|
+| **Build Command** | `pnpm install --frozen-lockfile && pnpm run render:build:api` |
+| **Start Command** | `pnpm --filter @civblogs/api start:prod` |
+| **Health Check Path** | `/health` |
+
+**Environment (required before API will stay up)**
+
+| Key | Source |
+|-----|--------|
+| `NODE_ENV` | `production` |
+| `HOST` | `0.0.0.0` |
+| `DATABASE_URL` | Render Postgres → **Connect** → **Internal Database URL** (or External if API is off-Render) |
+| `SESSION_TTL_DAYS` | `14` |
+| `WEB_ORIGIN` | **Step 2** — web URL from Step 3 |
+| `API_ORIGIN` | **Step 2** — this service’s URL, e.g. `https://civblogs-api.onrender.com` |
+| `CLOUDINARY_*` | Optional until you need image upload in the editor |
+
+Link Postgres: API service → **Environment** → **Add from Database** → select your DB.
+
+Copy the **API URL** for Step 2 (`API_ORIGIN`) and for web `API_URL`.
+
+---
+
+## Step 2 — Origins (fixes `WEB_ORIGIN` / `API_ORIGIN` validation)
+
+The API **refuses to start** if `WEB_ORIGIN` is empty or `API_ORIGIN` is not a full URL (`https://…`).
+
+**Where to find each URL on Render**
+
+1. Dashboard → open the **API** web service.
+2. At the top you see **URL** (or open the service → **Settings** → note the onrender.com hostname).  
+   Example: `https://civblogs-api.onrender.com` — copy **including** `https://`, **no** trailing slash.
+3. That value is **`API_ORIGIN`** on the **API** service.
+4. Open your **Web** service the same way. Its URL is **`WEB_ORIGIN`** on the **API** service.  
+   Example: `https://civblogs-web.onrender.com`
+
+**Set environment variables**
+
+| Service | Key | Value (examples) |
+|---------|-----|------------------|
+| **API** | `API_ORIGIN` | `https://civblogs-api.onrender.com` |
+| **API** | `WEB_ORIGIN` | `https://civblogs-web.onrender.com` |
+| **Web** | `API_URL` | Same as API’s `API_ORIGIN` |
+
+You can set `WEB_ORIGIN` / `API_ORIGIN` as soon as both services exist — you do not need the web app to be healthy first; Render assigns the hostname when you create the service.
+
+**Common mistakes**
+
+- Leaving `WEB_ORIGIN` or `API_ORIGIN` blank (Blueprint marks them “sync: false” until you fill them in).
+- Pasting placeholders literally, e.g. `https://<civblogs-api>.onrender.com`.
+- Omitting `https://` (Zod rejects `civblogs-api.onrender.com` as “Invalid url”).
+- Extra spaces or quotes in the dashboard value field.
+
+After saving env vars on the API service, **Manual Deploy** the API again.
 
 Redeploy API after `WEB_ORIGIN` is correct (CORS).
 

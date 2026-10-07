@@ -2,6 +2,7 @@ import { getSessionToken, setSessionToken } from "@/lib/session-token";
 
 /** Direct API origin for server-side fetches (no auth token). */
 export const API_URL =
+  process.env.API_URL ??
   process.env.INTERNAL_API_URL ??
   process.env.NEXT_PUBLIC_API_URL ??
   "http://localhost:4000";
