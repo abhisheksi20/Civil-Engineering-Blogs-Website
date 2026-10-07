@@ -23,7 +23,7 @@ A Medium-inspired publishing platform for civil engineering — write articles, 
 | Database | PostgreSQL, Prisma |
 | Shared | `@civblogs/shared` (Zod schemas) |
 | Media | Cloudinary (optional; image uploads in editor) |
-| Deploy | Render (Web Services + Postgres) — see [ADR 005](docs/adr/005-deployment-render-docker.md) |
+| Deploy | Render (Web Services + Postgres) — [Render guide](docs/deployment-render.md), [ADR 005](docs/adr/005-deployment-render-docker.md) |
 
 ## Monorepo layout
 

@@ -13,7 +13,7 @@ The product must deploy for production demos and iteration with a managed databa
 - **API:** Render Web Service — Node, repo root, pnpm monorepo build (`@civblogs/shared` then `@civblogs/api`)
 - **Web:** Render Web Service — Node, Next.js (`output: "standalone"`), same repo
 - **Database:** Render PostgreSQL or external Postgres (Neon, Supabase, etc.) via `DATABASE_URL`
-- **Migrations:** `pnpm --filter @civblogs/api db:migrate:deploy` on API pre-deploy (or in build)
+- **Migrations:** `pnpm --filter @civblogs/api start:prod` on API start (`migrate deploy` then `node dist/server.js`); use pre-deploy on paid plans if preferred
 - **Health check:** `GET /health` on API
 
 Docker images are optional; native Node builds on Render are sufficient for MVP.

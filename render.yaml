@@ -1,20 +1,32 @@
+# Render Blueprint — CivBlogs (Node native; do NOT run `corepack enable` on Render)
+# See docs/deployment-render.md
+
+databases:
+  - name: civblogs-db
+    plan: free
+    databaseName: civblogs
+    user: civblogs
+
 services:
   - type: web
     name: civblogs-api
-    runtime: docker
+    runtime: node
     plan: free
-    dockerfilePath: ./docker/Dockerfile.api
-    dockerContext: .
     healthCheckPath: /health
+    buildCommand: >-
+      pnpm install --frozen-lockfile
+      && pnpm --filter @civblogs/shared build
+      && pnpm --filter @civblogs/api build
+    startCommand: pnpm --filter @civblogs/api start:prod
     envVars:
       - key: NODE_ENV
         value: production
-      - key: PORT
-        value: "4000"
       - key: HOST
         value: 0.0.0.0
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: civblogs-db
+          property: connectionString
       - key: SESSION_TTL_DAYS
         value: "14"
       - key: WEB_ORIGIN
@@ -32,14 +44,17 @@ services:
 
   - type: web
     name: civblogs-web
-    runtime: docker
+    runtime: node
     plan: free
-    dockerfilePath: ./docker/Dockerfile.web
-    dockerContext: .
+    buildCommand: >-
+      pnpm install --frozen-lockfile
+      && pnpm --filter @civblogs/shared build
+      && pnpm --filter @civblogs/web build
+    startCommand: pnpm --filter @civblogs/web start
     envVars:
       - key: NODE_ENV
         value: production
-      - key: PORT
-        value: "3000"
+      - key: API_URL
+        sync: false
       - key: NEXT_PUBLIC_API_URL
         sync: false
