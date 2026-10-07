@@ -65,10 +65,10 @@ pnpm install --frozen-lockfile && pnpm run render:build:web
 **Web — Start command:**
 
 ```bash
-pnpm --filter @civblogs/web start:prod
+node apps/web/scripts/start-standalone.mjs
 ```
 
-(`next.config.ts` uses `output: "standalone"` — do not use plain `next start` on Render.)
+(`next.config.ts` uses `output: "standalone"` — do not use plain `next start` on Render. Run from **repo root**, not `apps/web`.)
 
 Do **not** set fixed `PORT` in env — Render injects `PORT`; the API and Next read it.
 
@@ -114,7 +114,7 @@ Do this on the **same Git repo** as the API. **Root Directory** = repo root (not
 |-------|--------|
 | **Root Directory** | *(leave empty — monorepo root)* |
 | **Build Command** | `pnpm install --frozen-lockfile && pnpm run render:build:web` |
-| **Start Command** | `pnpm --filter @civblogs/web start:prod` |
+| **Start Command** | `node apps/web/scripts/start-standalone.mjs` |
 
 If `render:build:web` is not in your deployed commit yet, use:
 

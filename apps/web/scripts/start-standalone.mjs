@@ -1,30 +1,15 @@
-import { cpSync, existsSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
+import {
+  copyStandaloneAssets,
+  getWebRoot,
+  resolveStandalonePaths,
+} from "./prepare-standalone.mjs";
 
-const webRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
-const standaloneRoot = join(webRoot, ".next/standalone");
-const serverEntry = join(standaloneRoot, "apps/web/server.js");
+const webRoot = getWebRoot();
+const { standaloneRoot, serverEntry } = resolveStandalonePaths(webRoot);
+copyStandaloneAssets(webRoot, standaloneRoot, serverEntry);
 
-if (!existsSync(serverEntry)) {
-  console.error(
-    "Standalone server missing. Run `pnpm --filter @civblogs/web build` first.",
-  );
-  process.exit(1);
-}
-
-const staticSrc = join(webRoot, ".next/static");
-const staticDest = join(standaloneRoot, "apps/web/.next/static");
-if (existsSync(staticSrc)) {
-  cpSync(staticSrc, staticDest, { recursive: true });
-}
-
-const publicSrc = join(webRoot, "public");
-const publicDest = join(standaloneRoot, "apps/web/public");
-if (existsSync(publicSrc)) {
-  cpSync(publicSrc, publicDest, { recursive: true });
-}
+console.log("Starting Next standalone:", serverEntry);
 
 const child = spawn(process.execPath, [serverEntry], {
   stdio: "inherit",

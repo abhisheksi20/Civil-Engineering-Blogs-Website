@@ -44,7 +44,7 @@ services:
     runtime: node
     plan: free
     buildCommand: pnpm install --frozen-lockfile && pnpm run render:build:web
-    startCommand: pnpm --filter @civblogs/web start:prod
+    startCommand: node apps/web/scripts/start-standalone.mjs
     envVars:
       - key: NODE_ENV
         value: production

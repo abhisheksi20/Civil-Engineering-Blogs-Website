@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --port 3000",
-    "build": "next build",
+    "build": "next build && node scripts/prepare-standalone.mjs",
     "start": "next start",
     "start:prod": "node scripts/start-standalone.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
