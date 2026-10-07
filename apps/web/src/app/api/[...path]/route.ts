@@ -38,14 +38,26 @@ async function proxyRequest(request: NextRequest, pathSegments: string[]) {
     body: hasBody ? await request.arrayBuffer() : undefined,
   });
 
-  const response = new NextResponse(upstream.body, {
+  // Buffer body so Content-Length matches bytes (streaming + copied headers can truncate JSON).
+  const body =
+    upstream.status === 204 || upstream.status === 205
+      ? null
+      : await upstream.arrayBuffer();
+
+  const response = new NextResponse(body, {
     status: upstream.status,
     statusText: upstream.statusText,
   });
 
   upstream.headers.forEach((value, key) => {
     const lower = key.toLowerCase();
-    if (lower === "transfer-encoding") return;
+    if (
+      lower === "transfer-encoding" ||
+      lower === "content-length" ||
+      lower === "content-encoding"
+    ) {
+      return;
+    }
     response.headers.set(key, value);
   });
 
