@@ -33,9 +33,9 @@ export async function apiFetch<T>(
     headers.set("Content-Type", "application/json");
   }
 
-  const token = getSessionToken();
-  if (token && !headers.has("Authorization")) {
-    headers.set("Authorization", `Bearer ${token}`);
+  const tokenAtRequest = getSessionToken();
+  if (tokenAtRequest && !headers.has("Authorization")) {
+    headers.set("Authorization", `Bearer ${tokenAtRequest}`);
   }
 
   const response = await fetch(`${apiBaseUrl()}${path}`, {
@@ -54,7 +54,9 @@ export async function apiFetch<T>(
     if (
       typeof window !== "undefined" &&
       response.status === 401 &&
-      code === "UNAUTHORIZED"
+      code === "UNAUTHORIZED" &&
+      tokenAtRequest &&
+      getSessionToken() === tokenAtRequest
     ) {
       setSessionToken(null);
       void import("@/stores/auth-store").then(({ useAuthStore }) => {
