@@ -1,0 +1,103 @@
+import { z } from "zod";
+import {
+  articleStatusSchema,
+  civilDomainSchema,
+  contentTypeSchema,
+} from "./enums.js";
+
+export const tipTapDocSchema = z
+  .object({
+    type: z.literal("doc"),
+    content: z.array(z.record(z.unknown())).optional(),
+  })
+  .passthrough();
+
+export type TipTapDoc = z.infer<typeof tipTapDocSchema>;
+
+export const mediaAssetSchema = z.object({
+  publicId: z.string().min(1),
+  url: z.string().url(),
+  width: z.number().int().positive().optional(),
+  height: z.number().int().positive().optional(),
+});
+
+export type MediaAsset = z.infer<typeof mediaAssetSchema>;
+
+export const registerSchema = z.object({
+  email: z.string().email().max(254),
+  password: z.string().min(8).max(128),
+  displayName: z.string().trim().min(2).max(80),
+});
+
+export type RegisterInput = z.infer<typeof registerSchema>;
+
+export const loginSchema = z.object({
+  email: z.string().email().max(254),
+  password: z.string().min(1).max(128),
+});
+
+export type LoginInput = z.infer<typeof loginSchema>;
+
+export const updateProfileSchema = z.object({
+  displayName: z.string().trim().min(2).max(80).optional(),
+  bio: z.string().trim().max(500).optional(),
+  headline: z.string().trim().max(120).optional(),
+  avatar: mediaAssetSchema.nullable().optional(),
+});
+
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+
+export const createArticleSchema = z.object({
+  title: z.string().trim().min(3).max(200),
+  subtitle: z.string().trim().max(300).optional(),
+  content: tipTapDocSchema,
+  domains: z.array(civilDomainSchema).min(1).max(5),
+  tags: z.array(z.string().trim().min(1).max(40)).max(10).default([]),
+  contentType: contentTypeSchema.default("article"),
+  coverImage: mediaAssetSchema.optional(),
+  status: z.enum(["draft", "published"]).default("draft"),
+});
+
+export type CreateArticleInput = z.infer<typeof createArticleSchema>;
+
+export const updateArticleSchema = createArticleSchema.partial().extend({
+  status: z.enum(["draft", "published"]).optional(),
+});
+
+export type UpdateArticleInput = z.infer<typeof updateArticleSchema>;
+
+export const articleListQuerySchema = z.object({
+  q: z.string().trim().max(200).optional(),
+  domain: civilDomainSchema.optional(),
+  tag: z.string().trim().max(40).optional(),
+  contentType: contentTypeSchema.optional(),
+  authorId: z.string().optional(),
+  status: articleStatusSchema.optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+
+export type ArticleListQuery = z.infer<typeof articleListQuerySchema>;
+
+export const createCommentSchema = z.object({
+  body: z.string().trim().min(1).max(2000),
+});
+
+export type CreateCommentInput = z.infer<typeof createCommentSchema>;
+
+export const createReportSchema = z.object({
+  targetType: z.enum(["article", "comment"]),
+  targetId: z.string().min(1),
+  reason: z.string().trim().min(3).max(500),
+});
+
+export type CreateReportInput = z.infer<typeof createReportSchema>;
+
+export const paginationMetaSchema = z.object({
+  page: z.number().int(),
+  limit: z.number().int(),
+  total: z.number().int(),
+  totalPages: z.number().int(),
+});
+
+export type PaginationMeta = z.infer<typeof paginationMetaSchema>;

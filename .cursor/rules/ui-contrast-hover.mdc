@@ -1,0 +1,27 @@
+---
+description: UI contrast and hover state rules for CivBlogs frontend
+globs: apps/web/**/*.{tsx,ts,css}
+alwaysApply: true
+---
+
+# UI contrast & hover states
+
+When styling interactive elements (chips, buttons, nav links, CTAs):
+
+1. **Pair background and text on every state.** If a surface is dark (`bg-neutral-900`, `bg-black`, etc.), text must be light (`text-white`) for **default, hover, focus, and active** — never rely on the base text color alone.
+2. **Explicit hover text.** Prefer `hover:bg-neutral-900 hover:text-white` together. Do not use a dark hover background without a matching `hover:text-*`.
+3. **Active chips/pills.** Use both `text-white` and `hover:text-white` (and focus equivalents) so hover cannot fall back to gray/black body text.
+4. **Use `cn()` for state variants** so default vs hover vs active classes stay readable and complete.
+5. **Never set `a { color: ... }` in unlayered global CSS.** In Tailwind v4, unlayered rules beat `@layer utilities`, so `a { color: inherit }` silently kills `text-white` / `hover:text-white` on links. Keep link resets in `@layer base` and only reset `text-decoration` unless necessary.
+6. **Quick check before shipping:** hover every dark control and confirm text stays clearly readable (white or near-white on black/near-black).
+
+```tsx
+// Bad — black hover, text stays gray/dark
+"text-neutral-600 hover:bg-neutral-900"
+
+// Good — black hover includes white text
+"text-neutral-600 hover:bg-neutral-900 hover:text-white"
+
+// Good — active dark chip keeps white on hover
+"bg-neutral-900 text-white hover:bg-neutral-800 hover:text-white"
+```

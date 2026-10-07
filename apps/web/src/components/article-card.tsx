@@ -1,0 +1,158 @@
+import { Clock, Heart, Pencil, Eye } from "lucide-react";
+import Link from "next/link";
+import { CIVIL_DOMAIN_LABELS, type CivilDomain } from "@civblogs/shared";
+import { cn } from "@/lib/utils";
+
+export type ArticleCardData = {
+  id: string;
+  title: string;
+  subtitle?: string;
+  slug: string;
+  domains: string[];
+  tags?: string[];
+  contentType: string;
+  coverImage?: { url: string } | null;
+  wordCount?: number;
+  viewCount?: number;
+  likeCount?: number;
+  publishedAt?: string | null;
+  updatedAt?: string | null;
+  status?: "draft" | "published";
+  author?: {
+    displayName: string;
+    slug: string;
+  };
+};
+
+function formatDate(value?: string | null) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+function readTime(wordCount?: number) {
+  if (!wordCount || wordCount < 1) return null;
+  return `${Math.max(1, Math.round(wordCount / 200))} min read`;
+}
+
+type ArticleCardProps = {
+  article: ArticleCardData;
+  /** When set, shows a primary action to open the write editor (e.g. on profile). */
+  editHref?: string;
+  editLinkLabel?: string;
+};
+
+export function ArticleCard({
+  article,
+  editHref,
+  editLinkLabel = "Continue writing",
+}: ArticleCardProps) {
+  const domain = article.domains[0];
+  const isDraft = article.status === "draft";
+  const dateLabel = formatDate(
+    isDraft ? (article.updatedAt ?? article.publishedAt) : article.publishedAt,
+  );
+  const readLabel = readTime(article.wordCount);
+  const iconMeta = "size-3.5 shrink-0 opacity-70";
+
+  return (
+    <article className={cn("border-b border-neutral-200 py-8 first:pt-2")}>
+      <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-neutral-500">
+        {isDraft ? (
+          <span
+            className={cn(
+              "rounded-full bg-neutral-900 px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide",
+              "text-white",
+            )}
+          >
+            Draft
+          </span>
+        ) : null}
+        {domain ? (
+          <Link
+            href={`/?domain=${domain}`}
+            className={cn("hover:text-neutral-900 hover:underline")}
+          >
+            {CIVIL_DOMAIN_LABELS[domain as CivilDomain] ?? domain}
+          </Link>
+        ) : null}
+        <span className="capitalize">{article.contentType.replaceAll("_", " ")}</span>
+      </div>
+
+      <h2 className={cn("font-serif text-[1.65rem] leading-snug text-neutral-900")}>
+        <Link
+          href={`/articles/${article.slug}`}
+          className={cn("transition-colors hover:text-neutral-600")}
+        >
+          {article.title}
+        </Link>
+      </h2>
+
+      {article.subtitle ? (
+        <p className={cn("mt-2 line-clamp-2 text-[1.05rem] leading-relaxed text-neutral-500")}>
+          {article.subtitle}
+        </p>
+      ) : null}
+
+      <div className={cn("mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-neutral-500")}>
+        {article.author ? (
+          <Link
+            href={`/u/${article.author.slug}`}
+            className={cn("font-medium text-neutral-800 hover:underline")}
+          >
+            {article.author.displayName}
+          </Link>
+        ) : null}
+        {dateLabel ? <span>{dateLabel}</span> : null}
+        {readLabel ? (
+          <span className="inline-flex items-center gap-1">
+            <Clock className={iconMeta} aria-hidden />
+            {readLabel}
+          </span>
+        ) : null}
+        {article.likeCount != null && article.likeCount > 0 ? (
+          <span className="inline-flex items-center gap-1">
+            <Heart className={iconMeta} aria-hidden />
+            {article.likeCount}
+          </span>
+        ) : null}
+        {article.viewCount != null && article.viewCount > 0 ? (
+          <span className="inline-flex items-center gap-1">
+            <Eye className={iconMeta} aria-hidden />
+            {article.viewCount}
+          </span>
+        ) : null}
+      </div>
+
+      {editHref ? (
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Link
+            href={editHref}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full bg-neutral-900 px-3.5 py-1.5 text-sm text-white",
+              "transition-colors hover:bg-neutral-800 hover:text-white",
+            )}
+          >
+            <Pencil className="size-3.5 shrink-0" aria-hidden />
+            {editLinkLabel}
+          </Link>
+          <Link
+            href={`/articles/${article.slug}`}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full border border-neutral-200 px-3.5 py-1.5 text-sm",
+              "text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-neutral-900",
+            )}
+          >
+            <Eye className="size-3.5 shrink-0" aria-hidden />
+            {article.status === "draft" ? "Preview" : "View"}
+          </Link>
+        </div>
+      ) : null}
+    </article>
+  );
+}

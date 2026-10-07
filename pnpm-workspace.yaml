@@ -1,0 +1,21 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+overrides:
+  "@types/node": "22.15.30"
+  pino: "9.7.0"
+  eslint: "^9.28.0"
+  vite: "^5.4.19"
+
+allowBuilds:
+  esbuild: true
+  "@prisma/client": true
+  "@prisma/engines": true
+  prisma: true
+  unrs-resolver: true
+
+# Brand-new transitive releases were blocked by the default age policy
+# during initial scaffold (@types/node / pino). Prefer overrides above;
+# keep age check off until lockfile is stable, then raise if desired.
+minimumReleaseAge: 0

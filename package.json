@@ -1,0 +1,19 @@
+{
+  "name": "civblogs",
+  "private": true,
+  "packageManager": "pnpm@12.8.1",
+  "scripts": {
+    "dev": "pnpm --filter @civblogs/shared build && pnpm -r --parallel --filter @civblogs/api --filter @civblogs/web --filter @civblogs/shared dev",
+    "build": "pnpm -r --filter @civblogs/shared --filter @civblogs/api --filter @civblogs/web build",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm --filter @civblogs/shared build && pnpm -r typecheck",
+    "test": "pnpm --filter @civblogs/shared build && pnpm -r test",
+    "test:unit": "pnpm --filter @civblogs/shared test && pnpm --filter @civblogs/api test && pnpm --filter @civblogs/web test",
+    "test:e2e": "pnpm --filter @civblogs/web test:e2e",
+    "dev:api": "pnpm --filter @civblogs/shared build && pnpm --filter @civblogs/api dev",
+    "dev:web": "pnpm --filter @civblogs/web dev"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

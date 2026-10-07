@@ -1,0 +1,46 @@
+---
+description: REST API design aligned with Azure API guidelines (apps/api routes and controllers)
+globs: apps/api/**/*.ts
+alwaysApply: false
+---
+
+# REST API — Azure-aligned design
+
+Reference: [Azure REST API design](https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design)
+
+## URLs and resources
+
+- Use **plural nouns** and **hierarchy**: `/articles/{articleId}/comments`, `/users/me/bookmarks`.
+- **Stable IDs** in paths (`articleId`, `userId`). Slugs are alternate keys: `/articles/by-slug/{slug}`, `/users/by-slug/{slug}` when needed.
+- Avoid verb segments (`/login` is allowed only under `/api/auth`).
+- Prefer **`authorId=me`** on list queries over `/mine` collections.
+
+## HTTP methods
+
+- **GET** read (safe), **POST** create, **PATCH** partial update, **DELETE** remove.
+- **201** on create with **`Location`** header pointing at the new resource.
+- **204** on delete with empty body.
+
+## Sub-resources (engagement)
+
+- Likes: `POST` / `DELETE` `/articles/{articleId}/likes`
+- Bookmarks: `POST` / `DELETE` `/articles/{articleId}/bookmarks`; list at `GET /users/me/bookmarks`
+- Comments: `GET` / `POST` `/articles/{articleId}/comments`
+- Follows: `POST` / `DELETE` `/users/me/follows/{userId}`
+
+## Errors
+
+Use a consistent envelope (see `error-handler.ts`):
+
+```json
+{ "error": { "code": "SNAKE_CASE", "message": "...", "details": {} } }
+```
+
+## Versioning
+
+Breaking path or shape changes require updating web BFF clients, integration tests, and a note in `docs/adr/`. Prefer `api-version` query when shipping v2.
+
+## Exceptions
+
+- `/api/auth/*` — session registration and token issuance.
+- `GET /health` — ops probe.

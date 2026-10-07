@@ -1,0 +1,20 @@
+node_modules
+dist
+apps/api/src/generated
+.next
+.turbo
+.env
+.env.local
+.env.*.local
+!.env.example
+*.log
+.DS_Store
+coverage
+uploads
+*.tsbuildinfo
+playwright-report
+test-results
+.vercel
+
+# Unrelated nested projects — keep CivBlogs monorepo only
+dsa-practice

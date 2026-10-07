@@ -1,0 +1,186 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --ink: #0a0a0a;
+  --ink-muted: #6b6b6b;
+  --line: #e5e5e5;
+  --hover: #f5f5f5;
+  --chip: #f0f0f0;
+  --danger: #b91c1c;
+  /* Set by next/font on <html> when using IBM Plex Sans trial */
+  --font-sans: "IBM Plex Sans", "Segoe UI", sans-serif;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+  }
+
+  /* Do not set `color` here — unlayered/base-safe resets only.
+     `a { color: inherit }` outside utilities overrides text-white on links. */
+  a {
+    text-decoration: none;
+  }
+}
+
+.font-serif,
+.prose-article h1,
+.prose-article h2,
+.prose-article h3 {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  line-height: 1.25;
+}
+
+.tiptap {
+  outline: none;
+}
+
+.tiptap-writable {
+  min-height: 420px;
+}
+
+.tiptap .ProseMirror {
+  min-height: inherit;
+  outline: none;
+}
+
+.tiptap .ProseMirror > * + * {
+  margin-top: 0.85em;
+}
+
+.tiptap .ProseMirror p {
+  font-size: 1.125rem;
+  line-height: 1.75;
+  color: #171717;
+}
+
+.tiptap .ProseMirror h2 {
+  margin-top: 1.75em;
+  font-size: 1.75rem;
+  font-weight: 600;
+  color: #0a0a0a;
+}
+
+.tiptap .ProseMirror h3 {
+  margin-top: 1.5em;
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: #0a0a0a;
+}
+
+.tiptap .ProseMirror ul,
+.tiptap .ProseMirror ol {
+  padding-left: 1.35rem;
+  font-size: 1.125rem;
+  line-height: 1.75;
+}
+
+.tiptap .ProseMirror ul {
+  list-style: disc;
+}
+
+.tiptap .ProseMirror ol {
+  list-style: decimal;
+}
+
+.tiptap .ProseMirror blockquote {
+  border-left: 3px solid #d4d4d4;
+  padding-left: 1rem;
+  color: #525252;
+  font-style: italic;
+}
+
+.tiptap .ProseMirror hr {
+  border: none;
+  border-top: 1px solid #e5e5e5;
+  margin: 2rem 0;
+}
+
+.tiptap .ProseMirror a.tiptap-link,
+.tiptap .ProseMirror a {
+  color: #0a0a0a;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.tiptap .ProseMirror img.tiptap-image,
+.tiptap .ProseMirror img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 1.5rem auto;
+  border-radius: 2px;
+}
+
+.tiptap p.is-editor-empty:first-child::before,
+.tiptap .ProseMirror p.is-editor-empty:first-child::before {
+  color: var(--ink-muted);
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+.tiptap-readonly .ProseMirror {
+  min-height: 0;
+}
+
+/* Sonner — match CivBlogs neutral / alert surfaces (not default saturated richColors) */
+@layer components {
+  [data-sonner-toaster] {
+    --border-radius: 0.75rem;
+    --normal-bg: var(--surface);
+    --normal-border: var(--line);
+    --normal-text: var(--ink);
+    --success-bg: var(--surface);
+    --success-border: var(--line);
+    --success-text: var(--ink);
+    --info-bg: var(--hover);
+    --info-border: var(--line);
+    --info-text: var(--ink);
+    --warning-bg: #fffbeb;
+    --warning-border: #fde68a;
+    --warning-text: #78350f;
+    --error-bg: #fef2f2;
+    --error-border: #fecaca;
+    --error-text: #7f1d1d;
+  }
+
+  [data-sonner-toaster] [data-sonner-toast] {
+    font-family: var(--font-sans);
+    box-shadow:
+      0 10px 15px -3px rgb(0 0 0 / 0.06),
+      0 4px 6px -4px rgb(0 0 0 / 0.06);
+  }
+
+  [data-sonner-toaster] [data-sonner-toast] [data-close-button] {
+    border-color: var(--line);
+    background: var(--surface);
+    color: var(--ink-muted);
+  }
+
+  [data-sonner-toaster] [data-sonner-toast] [data-close-button]:hover {
+    background: var(--hover);
+    color: var(--ink);
+  }
+
+  [data-sonner-toaster] [data-sonner-toast][data-type="success"] [data-icon] {
+    color: var(--ink);
+  }
+
+  [data-sonner-toaster] [data-sonner-toast][data-type="error"] [data-icon] {
+    color: var(--danger);
+  }
+}

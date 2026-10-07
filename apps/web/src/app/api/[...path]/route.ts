@@ -1,0 +1,61 @@
+import { type NextRequest, NextResponse } from "next/server";
+
+const API_ORIGIN =
+  process.env.API_URL ??
+  process.env.NEXT_PUBLIC_API_URL ??
+  "http://localhost:4000";
+
+export const dynamic = "force-dynamic";
+
+async function proxyRequest(request: NextRequest, pathSegments: string[]) {
+  const path = pathSegments.join("/");
+  const url = `${API_ORIGIN}/api/${path}${request.nextUrl.search}`;
+
+  const headers = new Headers();
+  request.headers.forEach((value, key) => {
+    const lower = key.toLowerCase();
+    if (
+      lower === "host" ||
+      lower === "connection" ||
+      lower === "content-length" ||
+      lower === "origin" ||
+      lower === "referer"
+    ) {
+      return;
+    }
+    headers.set(key, value);
+  });
+
+  const hasBody = !["GET", "HEAD"].includes(request.method);
+  const upstream = await fetch(url, {
+    method: request.method,
+    headers,
+    body: hasBody ? await request.arrayBuffer() : undefined,
+  });
+
+  const response = new NextResponse(upstream.body, {
+    status: upstream.status,
+    statusText: upstream.statusText,
+  });
+
+  upstream.headers.forEach((value, key) => {
+    const lower = key.toLowerCase();
+    if (lower === "transfer-encoding") return;
+    response.headers.set(key, value);
+  });
+
+  return response;
+}
+
+type RouteContext = { params: Promise<{ path: string[] }> };
+
+async function handle(request: NextRequest, context: RouteContext) {
+  const { path } = await context.params;
+  return proxyRequest(request, path);
+}
+
+export const GET = handle;
+export const POST = handle;
+export const PUT = handle;
+export const PATCH = handle;
+export const DELETE = handle;
