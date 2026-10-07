@@ -43,11 +43,13 @@ services:
     name: civblogs-web
     runtime: node
     plan: free
-    buildCommand: pnpm install --frozen-lockfile && pnpm run render:build:web
-    startCommand: node apps/web/scripts/start-standalone.mjs
+    buildCommand: SKIP_STANDALONE=1 pnpm install --frozen-lockfile && SKIP_STANDALONE=1 pnpm run render:build:web
+    startCommand: pnpm --filter @civblogs/web start
     envVars:
       - key: NODE_ENV
         value: production
+      - key: HOSTNAME
+        value: 0.0.0.0
       - key: API_URL
         sync: false
       - key: NEXT_PUBLIC_API_URL

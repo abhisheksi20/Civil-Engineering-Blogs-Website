@@ -65,10 +65,24 @@ pnpm install --frozen-lockfile && pnpm run render:build:web
 **Web — Start command:**
 
 ```bash
-node apps/web/scripts/start-standalone.mjs
+pnpm --filter @civblogs/web start
 ```
 
-(`next.config.ts` uses `output: "standalone"` — do not use plain `next start` on Render. Run from **repo root**, not `apps/web`.)
+On Render, build with **`SKIP_STANDALONE=1`** so the app uses normal `next start` (binds to Render’s `PORT`). Docker builds keep standalone output.
+
+| Key | Value |
+|-----|--------|
+| `HOSTNAME` | `0.0.0.0` |
+
+### 502 Bad Gateway on the web URL
+
+Usually the Node process is **not listening** on Render’s `PORT` / `0.0.0.0`. Fix:
+
+1. **Start:** `pnpm --filter @civblogs/web start` (not standalone `node …/server.js` unless you know that path works).
+2. **Build:** prefix with `SKIP_STANDALONE=1` (see table above).
+3. **Env:** `HOSTNAME=0.0.0.0`, `API_URL=https://your-api.onrender.com`.
+4. **Logs:** Web service → **Logs** — look for crash right after “Starting…” or “Ready”.
+5. **Free tier:** first request after idle can take ~50s; retry once.
 
 Do **not** set fixed `PORT` in env — Render injects `PORT`; the API and Next read it.
 
@@ -113,8 +127,8 @@ Do this on the **same Git repo** as the API. **Root Directory** = repo root (not
 | Field | Value |
 |-------|--------|
 | **Root Directory** | *(leave empty — monorepo root)* |
-| **Build Command** | `pnpm install --frozen-lockfile && pnpm run render:build:web` |
-| **Start Command** | `node apps/web/scripts/start-standalone.mjs` |
+| **Build Command** | `SKIP_STANDALONE=1 pnpm install --frozen-lockfile && SKIP_STANDALONE=1 pnpm run render:build:web` |
+| **Start Command** | `pnpm --filter @civblogs/web start` |
 
 If `render:build:web` is not in your deployed commit yet, use:
 

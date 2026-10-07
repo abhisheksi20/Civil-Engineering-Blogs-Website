@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { relative } from "node:path";
 import {
   copyStandaloneAssets,
   getWebRoot,
@@ -9,12 +10,18 @@ const webRoot = getWebRoot();
 const { standaloneRoot, serverEntry } = resolveStandalonePaths(webRoot);
 copyStandaloneAssets(webRoot, standaloneRoot, serverEntry);
 
-console.log("Starting Next standalone:", serverEntry);
+const serverRel = relative(standaloneRoot, serverEntry).replace(/\\/g, "/");
 
-const child = spawn(process.execPath, [serverEntry], {
+const hostname = process.env.HOSTNAME ?? "0.0.0.0";
+const port = process.env.PORT ?? "3000";
+console.log(
+  `Starting Next standalone (${serverRel}) on ${hostname}:${port}`,
+);
+
+const child = spawn(process.execPath, [serverRel], {
   stdio: "inherit",
   cwd: standaloneRoot,
-  env: process.env,
+  env: { ...process.env, HOSTNAME: hostname, PORT: String(port) },
 });
 
 child.on("exit", (code, signal) => {

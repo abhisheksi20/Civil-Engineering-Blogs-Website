@@ -13,11 +13,15 @@ async function getArticles(domain?: string, q?: string) {
   const params = new URLSearchParams();
   if (domain) params.set("domain", domain);
   if (q) params.set("q", q);
-  const res = await fetch(`${API_URL}/api/articles?${params.toString()}`, {
-    next: { revalidate: 30 },
-  });
-  if (!res.ok) return { items: [] as ArticleCardData[], meta: { total: 0 } };
-  return res.json() as Promise<{ items: ArticleCardData[]; meta: { total: number } }>;
+  try {
+    const res = await fetch(`${API_URL}/api/articles?${params.toString()}`, {
+      next: { revalidate: 30 },
+    });
+    if (!res.ok) return { items: [] as ArticleCardData[], meta: { total: 0 } };
+    return res.json() as Promise<{ items: ArticleCardData[]; meta: { total: number } }>;
+  } catch {
+    return { items: [] as ArticleCardData[], meta: { total: 0 } };
+  }
 }
 
 function TopicChip({

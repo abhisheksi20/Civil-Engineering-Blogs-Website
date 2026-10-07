@@ -6,9 +6,10 @@ import { ProfilePublishedArticles } from "@/components/profile-published-article
 import { API_URL } from "@/lib/api";
 
 async function getProfile(slug: string) {
-  const res = await fetch(`${API_URL}/api/users/${slug}`, { next: { revalidate: 30 } });
-  if (!res.ok) return null;
-  return res.json() as Promise<{
+  try {
+    const res = await fetch(`${API_URL}/api/users/${slug}`, { next: { revalidate: 30 } });
+    if (!res.ok) return null;
+    return res.json() as Promise<{
     user: {
       id: string;
       displayName: string;
@@ -17,14 +18,21 @@ async function getProfile(slug: string) {
       headline: string;
     };
   }>;
+  } catch {
+    return null;
+  }
 }
 
 async function getArticles(authorId: string) {
-  const res = await fetch(`${API_URL}/api/articles?authorId=${authorId}`, {
-    next: { revalidate: 30 },
-  });
-  if (!res.ok) return { items: [] as ArticleCardData[] };
-  return res.json() as Promise<{ items: ArticleCardData[] }>;
+  try {
+    const res = await fetch(`${API_URL}/api/articles?authorId=${authorId}`, {
+      next: { revalidate: 30 },
+    });
+    if (!res.ok) return { items: [] as ArticleCardData[] };
+    return res.json() as Promise<{ items: ArticleCardData[] }>;
+  } catch {
+    return { items: [] as ArticleCardData[] };
+  }
 }
 
 export default async function ProfilePage({

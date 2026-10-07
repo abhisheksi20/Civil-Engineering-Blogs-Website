@@ -3,7 +3,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export function getWebRoot(fromModuleUrl = import.meta.url) {
-  return join(dirname(fileURLToPath(fromModuleUrl)), "..");
+  const dir = dirname(fileURLToPath(fromModuleUrl));
+  return dir.endsWith("scripts") ? join(dir, "..") : dir;
 }
 
 /** @returns {{ standaloneRoot: string, serverEntry: string, webRoot: string }} */
