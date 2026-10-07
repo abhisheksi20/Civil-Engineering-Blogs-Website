@@ -89,8 +89,8 @@ export default function RegisterPage() {
           autoComplete="new-password"
         />
         {error ? <AlertBanner message={error} variant="error" /> : null}
-        <Button type="submit" disabled={loading} className="w-full">
-          {loading ? "Creating…" : "Create account"}
+        <Button type="submit" loading={loading} className="w-full">
+          Create account
         </Button>
       </form>
     </div>

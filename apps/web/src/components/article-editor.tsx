@@ -16,6 +16,7 @@ import {
   Link2,
   List,
   ListOrdered,
+  Loader2,
   Minus,
   Quote,
 } from "lucide-react";
@@ -51,12 +52,14 @@ function ToolbarButton({
   label,
   active,
   disabled,
+  loading,
   onClick,
   children,
 }: {
   label: string;
   active?: boolean;
   disabled?: boolean;
+  loading?: boolean;
   onClick: () => void;
   children: React.ReactNode;
 }) {
@@ -66,7 +69,8 @@ function ToolbarButton({
       title={label}
       aria-label={label}
       aria-pressed={active}
-      disabled={disabled}
+      aria-busy={loading || undefined}
+      disabled={disabled || loading}
       onClick={onClick}
       className={cn(
         "inline-flex h-8 w-8 items-center justify-center rounded-md text-sm transition-colors",
@@ -207,10 +211,14 @@ function EditorToolbar({
       </ToolbarButton>
       <ToolbarButton
         label="Image"
-        disabled={uploading}
+        loading={uploading}
         onClick={() => fileInputRef.current?.click()}
       >
-        <ImageIcon className="h-4 w-4" />
+        {uploading ? (
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+        ) : (
+          <ImageIcon className="h-4 w-4" />
+        )}
       </ToolbarButton>
       <input
         ref={fileInputRef}
@@ -219,9 +227,6 @@ function EditorToolbar({
         className="hidden"
         onChange={(e) => onPickImage(e.target.files?.[0])}
       />
-      {uploading ? (
-        <span className="ml-2 text-xs text-neutral-500">Uploading…</span>
-      ) : null}
     </div>
   );
 }

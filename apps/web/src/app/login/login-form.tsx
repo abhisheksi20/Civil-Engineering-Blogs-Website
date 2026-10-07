@@ -75,8 +75,8 @@ export function LoginForm() {
         </label>
         <PasswordInput label="Password" name="password" required autoComplete="current-password" />
         {error ? <AlertBanner message={error} variant="error" /> : null}
-        <Button type="submit" disabled={loading} className="w-full">
-          {loading ? "Signing in…" : "Sign in"}
+        <Button type="submit" loading={loading} className="w-full">
+          Sign in
         </Button>
       </form>
     </div>

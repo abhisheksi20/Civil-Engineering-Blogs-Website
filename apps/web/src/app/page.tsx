@@ -9,13 +9,16 @@ import { FeedArticleList } from "@/components/feed-article-list";
 import { API_URL } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
+/** Feed must reflect new publishes immediately (no ISR cache on client nav). */
+export const dynamic = "force-dynamic";
+
 async function getArticles(domain?: string, q?: string) {
   const params = new URLSearchParams();
   if (domain) params.set("domain", domain);
   if (q) params.set("q", q);
   try {
     const res = await fetch(`${API_URL}/api/articles?${params.toString()}`, {
-      next: { revalidate: 30 },
+      cache: "no-store",
     });
     if (!res.ok) return { items: [] as ArticleCardData[], meta: { total: 0 } };
     return res.json() as Promise<{ items: ArticleCardData[]; meta: { total: number } }>;

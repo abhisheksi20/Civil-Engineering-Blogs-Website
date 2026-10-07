@@ -104,12 +104,14 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
             body: JSON.stringify(payload),
           },
         );
+        router.refresh();
         router.push(`/articles/${result.article.slug}`);
       } else {
         const result = await apiFetch<{ article: { slug: string } }>("/api/articles", {
           method: "POST",
           body: JSON.stringify(payload),
         });
+        router.refresh();
         router.push(`/articles/${result.article.slug}`);
       }
     } catch (err) {
@@ -241,18 +243,18 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
         ) : null}
 
         <div className="mt-6 flex flex-wrap gap-3">
-          <Button type="submit" variant="outline" disabled={saving}>
-            <Save className="size-3.5 shrink-0" aria-hidden />
-            {saving ? "Saving…" : isEdit ? "Update draft" : "Save draft"}
+          <Button type="submit" variant="outline" loading={saving}>
+            {!saving ? <Save className="size-3.5 shrink-0" aria-hidden /> : null}
+            {isEdit ? "Update draft" : "Save draft"}
           </Button>
           <Button
             type="button"
-            disabled={saving}
+            loading={saving}
             onClick={() => save("published")}
             className="bg-neutral-900 text-white hover:bg-neutral-800 hover:text-white"
           >
-            <Send className="size-3.5 shrink-0" aria-hidden />
-            {saving ? "Publishing…" : "Publish"}
+            {!saving ? <Send className="size-3.5 shrink-0" aria-hidden /> : null}
+            Publish
           </Button>
         </div>
       </form>

@@ -91,7 +91,10 @@ export default function ArticlePage() {
   const [liked, setLiked] = useState(false);
   const [saved, setSaved] = useState(false);
   const [following, setFollowing] = useState(false);
-  const [engaging, setEngaging] = useState(false);
+  const [engagingAction, setEngagingAction] = useState<
+    null | "like" | "bookmark" | "follow"
+  >(null);
+  const [commentPosting, setCommentPosting] = useState(false);
 
   useEffect(() => {
     if (!params.slug) return;
@@ -144,8 +147,8 @@ export default function ArticlePage() {
   }, [params.slug]);
 
   async function toggleLike() {
-    if (!article || !user || engaging) return;
-    setEngaging(true);
+    if (!article || !user || engagingAction) return;
+    setEngagingAction("like");
     try {
       if (liked) {
         const data = await apiFetch<LikeResponse>(`/api/articles/${article.id}/likes`, {
@@ -164,13 +167,13 @@ export default function ArticlePage() {
     } catch (err) {
       notifyFromError(err, "Could not update like");
     } finally {
-      setEngaging(false);
+      setEngagingAction(null);
     }
   }
 
   async function toggleBookmark() {
-    if (!article || !user || engaging) return;
-    setEngaging(true);
+    if (!article || !user || engagingAction) return;
+    setEngagingAction("bookmark");
     try {
       if (saved) {
         await apiFetch<BookmarkResponse>(`/api/articles/${article.id}/bookmarks`, {
@@ -188,13 +191,13 @@ export default function ArticlePage() {
     } catch (err) {
       notifyFromError(err, "Could not update bookmark");
     } finally {
-      setEngaging(false);
+      setEngagingAction(null);
     }
   }
 
   async function toggleFollow() {
-    if (!article || !user || engaging) return;
-    setEngaging(true);
+    if (!article || !user || engagingAction) return;
+    setEngagingAction("follow");
     try {
       if (following) {
         await apiFetch<FollowResponse>(`/api/users/me/follows/${article.authorId}`, {
@@ -212,12 +215,13 @@ export default function ArticlePage() {
     } catch (err) {
       notifyFromError(err, "Could not update follow");
     } finally {
-      setEngaging(false);
+      setEngagingAction(null);
     }
   }
 
   async function submitComment() {
-    if (!article || !user || !commentBody.trim()) return;
+    if (!article || !user || !commentBody.trim() || commentPosting) return;
+    setCommentPosting(true);
     try {
       const data = await apiFetch<{ comment: Comment }>(
         `/api/articles/${article.id}/comments`,
@@ -231,6 +235,8 @@ export default function ArticlePage() {
       notifySuccess("Comment posted");
     } catch (err) {
       notifyFromError(err, "Could not post comment");
+    } finally {
+      setCommentPosting(false);
     }
   }
 
@@ -326,43 +332,52 @@ export default function ArticlePage() {
               type="button"
               size="sm"
               variant={liked ? "default" : "outline"}
-              disabled={engaging}
+              loading={engagingAction === "like"}
+              disabled={engagingAction !== null && engagingAction !== "like"}
               className={liked ? engagedChipClass : undefined}
               onClick={toggleLike}
             >
-              <Heart
-                className={cn(iconSm, liked && "fill-current")}
-                aria-hidden
-              />
+              {engagingAction !== "like" ? (
+                <Heart
+                  className={cn(iconSm, liked && "fill-current")}
+                  aria-hidden
+                />
+              ) : null}
               {liked ? "Liked" : "Like"}
             </Button>
             <Button
               type="button"
               size="sm"
               variant={saved ? "default" : "outline"}
-              disabled={engaging}
+              loading={engagingAction === "bookmark"}
+              disabled={engagingAction !== null && engagingAction !== "bookmark"}
               className={saved ? engagedChipClass : undefined}
               onClick={toggleBookmark}
             >
-              <Bookmark
-                className={cn(iconSm, saved && "fill-current")}
-                aria-hidden
-              />
+              {engagingAction !== "bookmark" ? (
+                <Bookmark
+                  className={cn(iconSm, saved && "fill-current")}
+                  aria-hidden
+                />
+              ) : null}
               {saved ? "Saved" : "Save"}
             </Button>
             <Button
               type="button"
               size="sm"
               variant={following ? "default" : "outline"}
-              disabled={engaging}
+              loading={engagingAction === "follow"}
+              disabled={engagingAction !== null && engagingAction !== "follow"}
               className={following ? engagedChipClass : undefined}
               onClick={toggleFollow}
             >
-              {following ? (
-                <UserCheck className={iconSm} aria-hidden />
-              ) : (
-                <UserPlus className={iconSm} aria-hidden />
-              )}
+              {engagingAction !== "follow" ? (
+                following ? (
+                  <UserCheck className={iconSm} aria-hidden />
+                ) : (
+                  <UserPlus className={iconSm} aria-hidden />
+                )
+              ) : null}
               {following ? "Following" : "Follow author"}
             </Button>
             <Button type="button" size="sm" variant="ghost" onClick={report}>
@@ -423,8 +438,10 @@ export default function ArticlePage() {
                 className="min-h-24 w-full rounded-md border border-neutral-200 bg-white p-3"
                 placeholder={isOwner ? "Reply or add a note for readers…" : "Add a comment"}
               />
-              <Button type="button" onClick={submitComment}>
-                <MessageSquare className={iconSm} aria-hidden />
+              <Button type="button" loading={commentPosting} onClick={submitComment}>
+                {!commentPosting ? (
+                  <MessageSquare className={iconSm} aria-hidden />
+                ) : null}
                 {isOwner ? "Post reply" : "Comment"}
               </Button>
             </div>
