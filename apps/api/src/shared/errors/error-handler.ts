@@ -1,5 +1,6 @@
 import type { FastifyError, FastifyReply, FastifyRequest } from "fastify";
 import { ZodError } from "zod";
+import { env } from "../../config/env.js";
 import { isAppError } from "./app-error.js";
 
 export function errorHandler(
@@ -12,7 +13,7 @@ export function errorHandler(
       error: {
         code: "VALIDATION_ERROR",
         message: "Request validation failed",
-        details: error.flatten(),
+        details: env.NODE_ENV === "production" ? undefined : error.flatten(),
       },
     });
   }
@@ -22,7 +23,7 @@ export function errorHandler(
       error: {
         code: error.code ?? "APP_ERROR",
         message: error.message,
-        details: error.details,
+        details: env.NODE_ENV === "production" ? undefined : error.details,
       },
     });
   }

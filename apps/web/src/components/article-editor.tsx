@@ -6,6 +6,7 @@ import Placeholder from "@tiptap/extension-placeholder";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import type { TipTapDoc } from "@civblogs/shared";
+import { isSafeHref } from "@civblogs/shared";
 import {
   Bold,
   Heading2,
@@ -108,6 +109,10 @@ function EditorToolbar({
     const trimmed = url.trim();
     if (!trimmed) {
       editor.chain().focus().extendMarkRange("link").unsetLink().run();
+      return;
+    }
+    if (!isSafeHref(trimmed)) {
+      onError?.("Only http(s) and mailto links are allowed.");
       return;
     }
     editor.chain().focus().extendMarkRange("link").setLink({ href: trimmed }).run();
@@ -229,7 +234,12 @@ export function ArticleEditor({ value, onChange, editable = true, onError }: Pro
       }),
       Link.configure({
         openOnClick: false,
-        HTMLAttributes: { class: "tiptap-link" },
+        validate: (href) => isSafeHref(href),
+        HTMLAttributes: {
+          class: "tiptap-link",
+          rel: "noopener noreferrer nofollow",
+          target: "_blank",
+        },
       }),
       Image.configure({
         allowBase64: false,

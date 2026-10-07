@@ -1,8 +1,9 @@
-import type {
-  ArticleListQuery,
-  CreateArticleInput,
-  TipTapDoc,
-  UpdateArticleInput,
+import {
+  sanitizeTipTapDocument,
+  type ArticleListQuery,
+  type CreateArticleInput,
+  type TipTapDoc,
+  type UpdateArticleInput,
 } from "@civblogs/shared";
 import {
   Prisma,
@@ -89,7 +90,10 @@ function serializeArticle(
     title: article.title,
     subtitle: article.subtitle,
     slug: article.slug,
-    content: bodyContent,
+    content:
+      bodyContent && typeof bodyContent === "object"
+        ? sanitizeTipTapDocument(bodyContent as TipTapDoc)
+        : bodyContent,
     domains: article.domains,
     tags: article.tags,
     contentType: article.contentType,
@@ -108,7 +112,8 @@ function serializeArticle(
 export async function createArticle(authorId: string, input: CreateArticleInput) {
   const slug = await uniqueArticleSlug(input.title);
   const status = input.status as ArticleStatus;
-  const contentJson = input.content as Prisma.InputJsonValue;
+  const safeContent = sanitizeTipTapDocument(input.content);
+  const contentJson = safeContent as Prisma.InputJsonValue;
 
   const article = await prisma.$transaction(async (tx) => {
     const created = await tx.article.create({
@@ -122,7 +127,7 @@ export async function createArticle(authorId: string, input: CreateArticleInput)
         contentType: input.contentType,
         coverImage: input.coverImage ?? undefined,
         status,
-        wordCount: wordCountFromContent(input.content),
+        wordCount: wordCountFromContent(safeContent),
         publishedAt: status === "published" ? new Date() : null,
       },
     });
@@ -132,7 +137,7 @@ export async function createArticle(authorId: string, input: CreateArticleInput)
     return created;
   });
 
-  return serializeArticle(article, input.content);
+  return serializeArticle(article, safeContent);
 }
 
 export async function updateArticle(
@@ -169,8 +174,10 @@ export async function updateArticle(
     data.status = nextStatus;
   }
 
+  const safeContent =
+    input.content !== undefined ? sanitizeTipTapDocument(input.content) : undefined;
   const contentJson =
-    input.content !== undefined ? (input.content as Prisma.InputJsonValue) : undefined;
+    safeContent !== undefined ? (safeContent as Prisma.InputJsonValue) : undefined;
 
   const updated = await prisma.$transaction(async (tx) => {
     const row = await tx.article.update({ where: { id: articleId }, data });
@@ -184,7 +191,7 @@ export async function updateArticle(
     return row;
   });
 
-  let bodyContent: unknown = input.content;
+  let bodyContent: unknown = safeContent;
   if (bodyContent === undefined) {
     const body = await prisma.articleContent.findUnique({ where: { articleId } });
     bodyContent = body?.content ?? { type: "doc", content: [] };

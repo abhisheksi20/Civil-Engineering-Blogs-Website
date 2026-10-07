@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { AlertBanner } from "@/components/ui/alert-banner";
 import { Button } from "@/components/ui/button";
+import { PasswordInput } from "@/components/ui/password-input";
 import { syncAuthFromSession } from "@/lib/auth-client";
 import { ApiError, apiFetch } from "@/lib/api";
 import { setSessionToken } from "@/lib/session-token";
@@ -80,16 +81,13 @@ export default function RegisterPage() {
             className="mt-1 h-10 w-full rounded-md border border-neutral-200 px-3"
           />
         </label>
-        <label className="block text-sm">
-          Password
-          <input
-            name="password"
-            type="password"
-            required
-            minLength={8}
-            className="mt-1 h-10 w-full rounded-md border border-neutral-200 px-3"
-          />
-        </label>
+        <PasswordInput
+          label="Password"
+          name="password"
+          required
+          minLength={8}
+          autoComplete="new-password"
+        />
         {error ? <AlertBanner message={error} variant="error" /> : null}
         <Button type="submit" disabled={loading} className="w-full">
           {loading ? "Creating…" : "Create account"}

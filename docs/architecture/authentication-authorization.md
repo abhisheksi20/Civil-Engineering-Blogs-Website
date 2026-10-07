@@ -51,7 +51,8 @@ flowchart TB
 | Session | Opaque `sessionId` (`nanoid(48)`) in `sessions` with `expiresAt` |
 | Proof of session | `Authorization: Bearer <sessionId>` on each API request |
 | Web storage | `localStorage` key `civblogs_session_token` |
-| Password hashing | bcrypt (cost 12) |
+| Password hashing | bcrypt (cost 12) at rest on the API |
+| Password in transit | **HTTPS (TLS)** on production; login JSON sends the plain password inside an encrypted TLS tunnel — do not use Base64 or other client “encoding” (that is not encryption and adds no security) |
 
 There are **no session cookies** in the current stack. The API does not issue JWTs; the bearer value is the primary key of the session row.
 

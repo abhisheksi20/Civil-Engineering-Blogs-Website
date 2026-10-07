@@ -8,7 +8,13 @@ type UploadSignature = {
   cloudName: string;
 };
 
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+
 export async function uploadImageToCloudinary(file: File): Promise<string> {
+  if (file.size > MAX_IMAGE_BYTES) {
+    throw new Error("Image must be 10 MB or smaller.");
+  }
+
   let signaturePayload: { upload: UploadSignature };
   try {
     signaturePayload = await apiFetch<{ upload: UploadSignature }>("/api/media/signature");

@@ -7,7 +7,30 @@ const API_ORIGIN =
 
 export const dynamic = "force-dynamic";
 
+const MAX_PROXY_SEGMENTS = 12;
+const MAX_SEGMENT_LENGTH = 120;
+
+function isValidProxyPath(segments: string[]): boolean {
+  if (segments.length === 0 || segments.length > MAX_PROXY_SEGMENTS) return false;
+  return segments.every(
+    (segment) =>
+      segment.length > 0 &&
+      segment.length <= MAX_SEGMENT_LENGTH &&
+      segment !== "." &&
+      segment !== ".." &&
+      !segment.includes("\\") &&
+      !/%2e/i.test(segment),
+  );
+}
+
 async function proxyRequest(request: NextRequest, pathSegments: string[]) {
+  if (!isValidProxyPath(pathSegments)) {
+    return NextResponse.json(
+      { error: { code: "BAD_REQUEST", message: "Invalid API path" } },
+      { status: 400 },
+    );
+  }
+
   const path = pathSegments.join("/");
   const url = `${API_ORIGIN}/api/${path}${request.nextUrl.search}`;
 
