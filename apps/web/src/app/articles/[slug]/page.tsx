@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { m } from "motion/react";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { TipTapRenderer } from "@/components/article-editor";
 import { ArticlePageSkeleton } from "@/components/skeletons/article-page-skeleton";
 import { Button } from "@/components/ui/button";
@@ -74,10 +74,40 @@ const iconSm = "size-3.5 shrink-0";
 
 type Comment = {
   id: string;
+  parentId: string | null;
+  rootId: string | null;
+  depth: number;
+  replyCount: number;
   body: string;
   createdAt: string;
   author?: { displayName: string; slug: string };
 };
+
+function groupCommentsByRoot(comments: Comment[]) {
+  const roots = comments.filter((c) => c.parentId == null);
+  const repliesByParent = new Map<string, Comment[]>();
+  for (const c of comments) {
+    if (!c.parentId) continue;
+    const list = repliesByParent.get(c.parentId) ?? [];
+    list.push(c);
+    repliesByParent.set(c.parentId, list);
+  }
+  return { roots, repliesByParent };
+}
+
+function CommentAuthorLine({ author }: { author?: Comment["author"] }) {
+  return (
+    <p className="text-sm font-medium text-neutral-900">
+      {author ? (
+        <Link href={`/u/${author.slug}`} className="hover:underline">
+          {author.displayName}
+        </Link>
+      ) : (
+        "Reader"
+      )}
+    </p>
+  );
+}
 
 export default function ArticlePage() {
   const params = useParams<{ slug: string }>();
@@ -85,6 +115,8 @@ export default function ArticlePage() {
   const [article, setArticle] = useState<Article | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
   const [commentBody, setCommentBody] = useState("");
+  const [replyingToId, setReplyingToId] = useState<string | null>(null);
+  const [replyBody, setReplyBody] = useState("");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [commentsError, setCommentsError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -219,26 +251,47 @@ export default function ArticlePage() {
     }
   }
 
-  async function submitComment() {
-    if (!article || !user || !commentBody.trim() || commentPosting) return;
+  async function submitComment(parentId?: string) {
+    const text = (parentId ? replyBody : commentBody).trim();
+    if (!article || !user || !text || commentPosting) return;
     setCommentPosting(true);
     try {
       const data = await apiFetch<{ comment: Comment }>(
         `/api/articles/${article.id}/comments`,
         {
           method: "POST",
-          body: JSON.stringify({ body: commentBody }),
+          body: JSON.stringify({
+            body: text,
+            ...(parentId ? { parentId } : {}),
+          }),
         },
       );
-      setComments((prev) => [...prev, data.comment]);
-      setCommentBody("");
-      notifySuccess("Comment posted");
+      setComments((prev) => {
+        const next = [...prev, data.comment];
+        if (!parentId) return next;
+        return next.map((c) =>
+          c.id === parentId ? { ...c, replyCount: c.replyCount + 1 } : c,
+        );
+      });
+      if (parentId) {
+        setReplyBody("");
+        setReplyingToId(null);
+        notifySuccess("Reply posted");
+      } else {
+        setCommentBody("");
+        notifySuccess("Comment posted");
+      }
     } catch (err) {
-      notifyFromError(err, "Could not post comment");
+      notifyFromError(err, parentId ? "Could not post reply" : "Could not post comment");
     } finally {
       setCommentPosting(false);
     }
   }
+
+  const { roots, repliesByParent } = useMemo(
+    () => groupCommentsByRoot(comments),
+    [comments],
+  );
 
   async function report() {
     if (!article || !user) return;
@@ -415,20 +468,81 @@ export default function ArticlePage() {
             {comments.length === 0 && !commentsError ? (
               <p className="text-sm text-neutral-500">No comments yet.</p>
             ) : null}
-            {comments.map((c) => (
-              <div key={c.id} className="border-b border-neutral-200 py-3">
-                <p className="text-sm font-medium text-neutral-900">
-                  {c.author ? (
-                    <Link href={`/u/${c.author.slug}`} className="hover:underline">
-                      {c.author.displayName}
-                    </Link>
-                  ) : (
-                    "Reader"
-                  )}
-                </p>
-                <p className="mt-1 text-sm text-neutral-700">{c.body}</p>
-              </div>
-            ))}
+            {roots.map((root) => {
+              const replies = repliesByParent.get(root.id) ?? [];
+              return (
+                <div key={root.id} className="border-b border-neutral-200 py-3">
+                  <CommentAuthorLine author={root.author} />
+                  <p className="mt-1 text-sm text-neutral-700">{root.body}</p>
+                  {canComment ? (
+                    <div className="mt-2">
+                      {replyingToId === root.id ? (
+                        <div className="mt-2 space-y-2">
+                          <textarea
+                            value={replyBody}
+                            onChange={(e) => setReplyBody(e.target.value)}
+                            className="min-h-20 w-full rounded-md border border-neutral-200 bg-white p-3 text-sm"
+                            placeholder="Write a reply…"
+                            autoFocus
+                          />
+                          <div className="flex flex-wrap gap-2">
+                            <Button
+                              type="button"
+                              size="sm"
+                              loading={commentPosting}
+                              onClick={() => submitComment(root.id)}
+                            >
+                              {!commentPosting ? (
+                                <MessageSquare className={iconSm} aria-hidden />
+                              ) : null}
+                              Post reply
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              disabled={commentPosting}
+                              onClick={() => {
+                                setReplyingToId(null);
+                                setReplyBody("");
+                              }}
+                            >
+                              Cancel
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          className="text-neutral-600 hover:bg-neutral-900 hover:text-white"
+                          onClick={() => {
+                            setReplyingToId(root.id);
+                            setReplyBody("");
+                          }}
+                        >
+                          Reply
+                          {root.replyCount > 0 ? (
+                            <span className="text-neutral-500"> ({root.replyCount})</span>
+                          ) : null}
+                        </Button>
+                      )}
+                    </div>
+                  ) : null}
+                  {replies.length > 0 ? (
+                    <ul className="mt-3 space-y-3 border-l-2 border-neutral-100 pl-4">
+                      {replies.map((reply) => (
+                        <li key={reply.id}>
+                          <CommentAuthorLine author={reply.author} />
+                          <p className="mt-1 text-sm text-neutral-700">{reply.body}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
+              );
+            })}
           </div>
           {canComment ? (
             <div className="mt-4 space-y-2">
@@ -438,7 +552,7 @@ export default function ArticlePage() {
                 className="min-h-24 w-full rounded-md border border-neutral-200 bg-white p-3"
                 placeholder={isOwner ? "Reply or add a note for readers…" : "Add a comment"}
               />
-              <Button type="button" loading={commentPosting} onClick={submitComment}>
+              <Button type="button" loading={commentPosting} onClick={() => submitComment()}>
                 {!commentPosting ? (
                   <MessageSquare className={iconSm} aria-hidden />
                 ) : null}

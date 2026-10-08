@@ -13,6 +13,7 @@ The platform started on MongoDB/Mongoose. We need PostgreSQL for current relatio
 ## Consequences
 
 - `DATABASE_URL` (or `POSTGRES_URI`) required for the API.
-- Run `pnpm --filter @civblogs/api prisma migrate dev` locally after schema changes.
+- After schema changes: add a migration under `prisma/migrations/`, then apply with `pnpm --filter @civblogs/api db:migrate:deploy` (works on hosts/users without `CREATEDB`).
+- Use `db:migrate` (`migrate dev`) only when your DB user can create databases, or set `shadowDatabaseUrl` / `SHADOW_DATABASE_URL` in `schema.prisma` (see `apps/api/.env.example`).
 - Postgres access uses a `pg` pool (default max **5** via `DATABASE_POOL_MAX`) behind `@prisma/adapter-pg`.
 - Docker build runs `prisma generate` before TypeScript compile.

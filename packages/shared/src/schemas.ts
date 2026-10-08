@@ -81,6 +81,7 @@ export type ArticleListQuery = z.infer<typeof articleListQuerySchema>;
 
 export const createCommentSchema = z.object({
   body: z.string().trim().min(1).max(2000),
+  parentId: z.string().cuid().optional(),
 });
 
 export type CreateCommentInput = z.infer<typeof createCommentSchema>;

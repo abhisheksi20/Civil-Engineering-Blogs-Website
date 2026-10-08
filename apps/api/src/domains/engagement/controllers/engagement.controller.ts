@@ -38,8 +38,8 @@ export async function createCommentController(request: FastifyRequest, reply: Fa
   const user = requireAuth(request, reply);
   const { articleId } = parseParams(articleIdParams, request);
   const body = parseBody(createCommentSchema, request);
-  const comment = await createComment(articleId, user.id, body.body);
-  return reply.status(201).send({ comment });
+  const comment = await createComment(articleId, user.id, body.body, body.parentId);
+  return reply.status(201).header("Location", `/api/comments/${comment.id}`).send({ comment });
 }
 
 export async function listCommentsController(request: FastifyRequest, reply: FastifyReply) {

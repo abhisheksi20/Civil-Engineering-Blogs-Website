@@ -1,0 +1,16 @@
+---
+description: ADR + feature architecture doc for new features; keep docs in sync with code
+alwaysApply: true
+---
+
+# Feature architecture documentation
+
+When adding or materially changing a **product feature**:
+
+1. **ADR** (`docs/adr/NNN-short-name.md`): Status, Context, Decision, Consequences — one ADR per durable choice (schema, API contract, auth model).
+2. **Architecture doc** (`docs/architecture/<feature>.md`): Living reference — data model, API, flows, edge cases, and an **Implementation status** checklist. Update in the **same change** as code.
+3. **Cross-link**: ADR links to the architecture doc; architecture doc links back to the ADR for “why.”
+4. **Avoid duplication**: ADR = locked decisions; architecture doc = how it works **today**.
+5. Before finishing the task, ensure **Implementation status** checkboxes match the branch.
+
+Existing examples: [ADR 008](../../docs/adr/008-nested-comments.md), [comments-and-threading](../../docs/architecture/comments-and-threading.md).

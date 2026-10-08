@@ -1,7 +1,48 @@
+import { COMMENT_MAX_DEPTH } from "@civblogs/shared";
 import { Prisma } from "../../../infrastructure/postgres/db-types.js";
 import { AppError } from "../../../shared/errors/app-error.js";
 import { getArticleById } from "../../articles/services/articles.service.js";
 import { prisma } from "../../../infrastructure/postgres/prisma.js";
+
+type CommentAuthor = {
+  id: string;
+  displayName: string;
+  slug: string;
+  avatar: unknown;
+};
+
+function mapCommentRow(
+  c: {
+    id: string;
+    articleId: string;
+    parentId: string | null;
+    rootId: string | null;
+    depth: number;
+    replyCount: number;
+    body: string;
+    createdAt: Date;
+  },
+  author: CommentAuthor | undefined,
+) {
+  return {
+    id: c.id,
+    articleId: c.articleId,
+    parentId: c.parentId,
+    rootId: c.rootId,
+    depth: c.depth,
+    replyCount: c.replyCount,
+    body: c.body,
+    createdAt: c.createdAt,
+    author: author
+      ? {
+          id: author.id,
+          displayName: author.displayName,
+          slug: author.slug,
+          avatar: author.avatar ?? null,
+        }
+      : undefined,
+  };
+}
 
 async function requirePublishedArticle(articleId: string) {
   const article = await getArticleById(articleId);
@@ -62,33 +103,61 @@ export async function unlikeArticle(articleId: string, userId: string) {
   };
 }
 
-export async function createComment(articleId: string, userId: string, body: string) {
+export async function createComment(
+  articleId: string,
+  userId: string,
+  body: string,
+  parentId?: string,
+) {
   await requirePublishedArticle(articleId);
-  const comment = await prisma.comment.create({
-    data: { articleId, authorId: userId, body },
+
+  let depth = 0;
+  let rootId: string | null = null;
+
+  if (parentId) {
+    const parent = await prisma.comment.findFirst({
+      where: { id: parentId, articleId, isHidden: false },
+      select: { id: true, depth: true, parentId: true },
+    });
+    if (!parent) {
+      throw new AppError(404, "Comment not found", "COMMENT_NOT_FOUND");
+    }
+    if (parent.depth >= COMMENT_MAX_DEPTH) {
+      throw new AppError(400, "Cannot reply to this comment", "INVALID_COMMENT_PARENT");
+    }
+    depth = parent.depth + 1;
+    rootId = parent.id;
+  }
+
+  const comment = await prisma.$transaction(async (tx) => {
+    const created = await tx.comment.create({
+      data: {
+        articleId,
+        authorId: userId,
+        body,
+        parentId: parentId ?? null,
+        rootId,
+        depth,
+      },
+    });
+    await tx.article.update({
+      where: { id: articleId },
+      data: { commentCount: { increment: 1 } },
+    });
+    if (parentId) {
+      await tx.comment.update({
+        where: { id: parentId },
+        data: { replyCount: { increment: 1 } },
+      });
+    }
+    return created;
   });
-  await prisma.article.update({
-    where: { id: articleId },
-    data: { commentCount: { increment: 1 } },
-  });
+
   const author = await prisma.user.findUnique({
     where: { id: userId },
     select: { id: true, displayName: true, slug: true, avatar: true },
   });
-  return {
-    id: comment.id,
-    articleId,
-    body: comment.body,
-    createdAt: comment.createdAt,
-    author: author
-      ? {
-          id: author.id,
-          displayName: author.displayName,
-          slug: author.slug,
-          avatar: author.avatar ?? null,
-        }
-      : undefined,
-  };
+  return mapCommentRow(comment, author ?? undefined);
 }
 
 export async function listComments(articleId: string) {
@@ -105,20 +174,7 @@ export async function listComments(articleId: string) {
 
   return comments.map((c) => {
     const author = map.get(c.authorId);
-    return {
-      id: c.id,
-      articleId: c.articleId,
-      body: c.body,
-      createdAt: c.createdAt,
-      author: author
-        ? {
-            id: author.id,
-            displayName: author.displayName,
-            slug: author.slug,
-            avatar: author.avatar ?? null,
-          }
-        : undefined,
-    };
+    return mapCommentRow(c, author);
   });
 }
 

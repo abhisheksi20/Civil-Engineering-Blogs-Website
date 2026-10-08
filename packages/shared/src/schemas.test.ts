@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createArticleSchema,
+  createCommentSchema,
   loginSchema,
   registerSchema,
   articleListQuerySchema,
@@ -64,6 +65,29 @@ describe("createArticleSchema", () => {
       status: "draft",
     });
     expect(result.success).toBe(true);
+  });
+});
+
+describe("createCommentSchema", () => {
+  it("accepts body only for top-level comment", () => {
+    const result = createCommentSchema.safeParse({ body: "Hello" });
+    expect(result.success).toBe(true);
+  });
+
+  it("accepts optional parentId", () => {
+    const result = createCommentSchema.safeParse({
+      body: "Reply",
+      parentId: "clhq3q000000008lb9v0x9q2",
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects invalid parentId", () => {
+    const result = createCommentSchema.safeParse({
+      body: "Reply",
+      parentId: "not-a-cuid",
+    });
+    expect(result.success).toBe(false);
   });
 });
 
