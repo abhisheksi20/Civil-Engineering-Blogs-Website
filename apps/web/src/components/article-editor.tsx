@@ -21,6 +21,7 @@ import {
   Quote,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { uploadImageToCloudinary } from "@/lib/upload-image";
 import { cn } from "@/lib/utils";
 
@@ -54,6 +55,7 @@ function ToolbarButton({
   disabled,
   loading,
   onClick,
+  onMouseDown,
   children,
 }: {
   label: string;
@@ -61,6 +63,7 @@ function ToolbarButton({
   disabled?: boolean;
   loading?: boolean;
   onClick: () => void;
+  onMouseDown?: (e: React.MouseEvent<HTMLButtonElement>) => void;
   children: React.ReactNode;
 }) {
   return (
@@ -71,6 +74,7 @@ function ToolbarButton({
       aria-pressed={active}
       aria-busy={loading || undefined}
       disabled={disabled || loading}
+      onMouseDown={onMouseDown}
       onClick={onClick}
       className={cn(
         "inline-flex h-8 w-8 items-center justify-center rounded-md text-sm transition-colors",
@@ -93,8 +97,19 @@ function EditorToolbar({
   onError?: (message: string) => void;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  /** Cursor position before file picker / async upload (selection is lost otherwise). */
+  const insertImageAtRef = useRef<number | null>(null);
   const [uploading, setUploading] = useState(false);
   const [, setTick] = useState(0);
+
+  function captureInsertPosition() {
+    insertImageAtRef.current = editor.state.selection.from;
+  }
+
+  function openImagePicker() {
+    captureInsertPosition();
+    fileInputRef.current?.click();
+  }
 
   useEffect(() => {
     const refresh = () => setTick((t) => t + 1);
@@ -129,13 +144,39 @@ function EditorToolbar({
       return;
     }
     setUploading(true);
+    const toastId = toast.loading("Preparing upload…", {
+      description: file.name,
+    });
     try {
-      const src = await uploadImageToCloudinary(file);
-      editor.chain().focus().setImage({ src, alt: file.name }).run();
+      const src = await uploadImageToCloudinary(file, (update) => {
+        toast.loading(update.message, {
+          id: toastId,
+          description: file.name,
+        });
+      });
+      const pos = insertImageAtRef.current ?? editor.state.selection.from;
+      insertImageAtRef.current = null;
+
+      editor
+        .chain()
+        .focus()
+        .insertContentAt(pos, {
+          type: "image",
+          attrs: { src, alt: file.name },
+        })
+        .run();
+
+      toast.success("Image added", {
+        id: toastId,
+        description: "Placed at your cursor in the article.",
+      });
     } catch (err) {
-      onError?.(err instanceof Error ? err.message : "Image upload failed");
+      const message = err instanceof Error ? err.message : "Image upload failed";
+      toast.error(message, { id: toastId, description: file.name });
+      onError?.(message);
     } finally {
       setUploading(false);
+      insertImageAtRef.current = null;
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
   }
@@ -212,7 +253,11 @@ function EditorToolbar({
       <ToolbarButton
         label="Image"
         loading={uploading}
-        onClick={() => fileInputRef.current?.click()}
+        onMouseDown={(e) => {
+          e.preventDefault();
+          captureInsertPosition();
+        }}
+        onClick={openImagePicker}
       >
         {uploading ? (
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden />

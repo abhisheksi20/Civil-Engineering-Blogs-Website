@@ -94,6 +94,21 @@ export const createReportSchema = z.object({
 
 export type CreateReportInput = z.infer<typeof createReportSchema>;
 
+export const createProductUpdateSchema = z.object({
+  title: z.string().trim().min(3).max(120),
+  summary: z.string().trim().min(10).max(500),
+  body: z.string().trim().max(2000).optional(),
+  releasedAt: z.coerce.date().optional(),
+  isPublished: z.boolean().default(true),
+  sortOrder: z.coerce.number().int().min(0).max(9999).default(0),
+});
+
+export type CreateProductUpdateInput = z.infer<typeof createProductUpdateSchema>;
+
+export const updateProductUpdateSchema = createProductUpdateSchema.partial();
+
+export type UpdateProductUpdateInput = z.infer<typeof updateProductUpdateSchema>;
+
 export const paginationMetaSchema = z.object({
   page: z.number().int(),
   limit: z.number().int(),

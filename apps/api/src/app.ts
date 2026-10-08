@@ -11,6 +11,10 @@ import { articlesRoutes } from "./domains/articles/routes/articles.routes.js";
 import { mediaRoutes } from "./domains/media/routes/media.routes.js";
 import { commentsRoutes } from "./domains/comments/routes/comments.routes.js";
 import { moderationRoutes } from "./domains/moderation/routes/moderation.routes.js";
+import {
+  productUpdatesRoutes,
+  userProductUpdatesRoutes,
+} from "./domains/product-updates/routes/product-updates.routes.js";
 
 export async function buildApp() {
   const app = Fastify({
@@ -49,6 +53,10 @@ export async function buildApp() {
   await app.register(mediaRoutes, { prefix: "/api/media" });
   await app.register(commentsRoutes, { prefix: "/api/comments" });
   await app.register(moderationRoutes, { prefix: "/api/moderation" });
+  await app.register(productUpdatesRoutes, { prefix: "/api/product-updates" });
+  await app.register(userProductUpdatesRoutes, {
+    prefix: "/api/users/me/product-updates",
+  });
 
   return app;
 }

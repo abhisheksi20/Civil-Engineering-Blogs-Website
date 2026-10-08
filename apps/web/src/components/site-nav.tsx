@@ -33,7 +33,7 @@ export function SiteNav() {
 
   return (
     <nav
-      className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-x-3 gap-y-2 text-sm sm:gap-x-4"
+      className="flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-2 text-sm sm:gap-x-4"
       aria-label="Account and actions"
     >
       <Link href="/write" className={primaryClass}>

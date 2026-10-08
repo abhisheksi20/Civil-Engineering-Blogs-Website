@@ -41,6 +41,7 @@ model User {
   avatar       Json?
   role         UserRole @default(user)
   isSuspended  Boolean  @default(false) @map("is_suspended")
+  productUpdatesSeenAt DateTime? @map("product_updates_seen_at")
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
@@ -192,4 +193,19 @@ model Report {
 
   @@index([status])
   @@map("reports")
+}
+
+model ProductUpdate {
+  id          String   @id @default(cuid())
+  title       String
+  summary     String
+  body        String   @default("")
+  releasedAt  DateTime @map("released_at")
+  isPublished Boolean  @default(true) @map("is_published")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([isPublished, releasedAt(sort: Desc)])
+  @@map("product_updates")
 }

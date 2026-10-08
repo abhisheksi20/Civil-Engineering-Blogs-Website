@@ -8,12 +8,67 @@ type UploadSignature = {
   cloudName: string;
 };
 
+export type UploadProgressPhase = "preparing" | "uploading" | "processing";
+
+export type UploadProgressUpdate = {
+  phase: UploadProgressPhase;
+  /** 0–100 while phase is `uploading` and length is known */
+  percent?: number;
+  message: string;
+};
+
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
-export async function uploadImageToCloudinary(file: File): Promise<string> {
+type CloudinaryUploadResponse = {
+  secure_url?: string;
+  error?: { message?: string };
+};
+
+function postCloudinaryWithProgress(
+  url: string,
+  body: FormData,
+  onUploadProgress: (percent: number) => void,
+): Promise<CloudinaryUploadResponse> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.upload.addEventListener("progress", (event) => {
+      if (event.lengthComputable && event.total > 0) {
+        onUploadProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)));
+      }
+    });
+    xhr.addEventListener("load", () => {
+      let data: CloudinaryUploadResponse = {};
+      try {
+        data = JSON.parse(xhr.responseText) as CloudinaryUploadResponse;
+      } catch {
+        reject(new Error("Image upload failed"));
+        return;
+      }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(data);
+        return;
+      }
+      reject(new Error(data.error?.message ?? "Image upload failed"));
+    });
+    xhr.addEventListener("error", () => reject(new Error("Image upload failed")));
+    xhr.addEventListener("abort", () => reject(new Error("Upload cancelled")));
+    xhr.open("POST", url);
+    xhr.send(body);
+  });
+}
+
+export async function uploadImageToCloudinary(
+  file: File,
+  onProgress?: (update: UploadProgressUpdate) => void,
+): Promise<string> {
   if (file.size > MAX_IMAGE_BYTES) {
     throw new Error("Image must be 10 MB or smaller.");
   }
+
+  onProgress?.({
+    phase: "preparing",
+    message: "Preparing upload…",
+  });
 
   let signaturePayload: { upload: UploadSignature };
   try {
@@ -35,17 +90,30 @@ export async function uploadImageToCloudinary(file: File): Promise<string> {
   body.append("signature", upload.signature);
   body.append("folder", upload.folder);
 
-  const response = await fetch(
+  onProgress?.({
+    phase: "uploading",
+    percent: 0,
+    message: "Uploading image…",
+  });
+
+  const data = await postCloudinaryWithProgress(
     `https://api.cloudinary.com/v1_1/${upload.cloudName}/image/upload`,
-    { method: "POST", body },
+    body,
+    (percent) => {
+      onProgress?.({
+        phase: "uploading",
+        percent,
+        message: `Uploading image… ${percent}%`,
+      });
+    },
   );
 
-  const data = (await response.json().catch(() => ({}))) as {
-    secure_url?: string;
-    error?: { message?: string };
-  };
+  onProgress?.({
+    phase: "processing",
+    message: "Adding image to your article…",
+  });
 
-  if (!response.ok || !data.secure_url) {
+  if (!data.secure_url) {
     throw new Error(data.error?.message ?? "Image upload failed");
   }
 
