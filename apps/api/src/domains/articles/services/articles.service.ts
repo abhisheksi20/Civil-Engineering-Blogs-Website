@@ -1,7 +1,10 @@
 import {
+  findInvalidArticleImageUrls,
+  isCloudinaryDeliveryUrl,
   sanitizeTipTapDocument,
   type ArticleListQuery,
   type CreateArticleInput,
+  type MediaAsset,
   type TipTapDoc,
   type UpdateArticleInput,
 } from "@civblogs/shared";
@@ -10,8 +13,31 @@ import {
   type Article,
   type ArticleStatus,
 } from "../../../infrastructure/postgres/db-types.js";
+import { env } from "../../../config/env.js";
 import { AppError } from "../../../shared/errors/app-error.js";
 import { prisma } from "../../../infrastructure/postgres/prisma.js";
+
+function assertAllowedArticleMedia(content: TipTapDoc, coverImage?: MediaAsset | null) {
+  const cloudName = env.CLOUDINARY_CLOUD_NAME.trim();
+  if (!cloudName) return;
+
+  const invalid = findInvalidArticleImageUrls(content, cloudName);
+  if (invalid.length > 0) {
+    throw new AppError(
+      400,
+      "Inline images must be uploaded through CivBlogs (Cloudinary).",
+      "INVALID_IMAGE_URL",
+    );
+  }
+
+  if (coverImage?.url && !isCloudinaryDeliveryUrl(coverImage.url, cloudName)) {
+    throw new AppError(
+      400,
+      "Cover image must be uploaded through CivBlogs (Cloudinary).",
+      "INVALID_IMAGE_URL",
+    );
+  }
+}
 
 const articleListSelect = {
   id: true,
@@ -113,6 +139,7 @@ export async function createArticle(authorId: string, input: CreateArticleInput)
   const slug = await uniqueArticleSlug(input.title);
   const status = input.status as ArticleStatus;
   const safeContent = sanitizeTipTapDocument(input.content);
+  assertAllowedArticleMedia(safeContent, input.coverImage);
   const contentJson = safeContent as Prisma.InputJsonValue;
 
   const article = await prisma.$transaction(async (tx) => {
@@ -178,6 +205,19 @@ export async function updateArticle(
     input.content !== undefined ? sanitizeTipTapDocument(input.content) : undefined;
   const contentJson =
     safeContent !== undefined ? (safeContent as Prisma.InputJsonValue) : undefined;
+
+  if (safeContent !== undefined || input.coverImage !== undefined) {
+    let contentForMediaCheck: TipTapDoc = safeContent ?? { type: "doc", content: [] };
+    if (safeContent === undefined) {
+      const body = await prisma.articleContent.findUnique({ where: { articleId } });
+      contentForMediaCheck = (body?.content ?? { type: "doc", content: [] }) as TipTapDoc;
+    }
+    const coverForCheck =
+      input.coverImage !== undefined
+        ? input.coverImage
+        : ((article.coverImage as MediaAsset | null) ?? null);
+    assertAllowedArticleMedia(contentForMediaCheck, coverForCheck ?? undefined);
+  }
 
   const updated = await prisma.$transaction(async (tx) => {
     const row = await tx.article.update({ where: { id: articleId }, data });

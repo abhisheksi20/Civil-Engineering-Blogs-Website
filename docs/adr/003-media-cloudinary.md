@@ -32,3 +32,4 @@ Use **Cloudinary free tier** behind a `MediaStorage` port:
 
 - Env: `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
 - Media domain owns signing/upload helpers; articles/users consume the port
+- Abuse controls: [media-uploads.md](../architecture/media-uploads.md) — signature rate limits + Cloudinary URL allowlist on article save

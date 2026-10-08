@@ -17,7 +17,7 @@ export type UploadProgressUpdate = {
   message: string;
 };
 
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 100 * 1024;
 
 type CloudinaryUploadResponse = {
   secure_url?: string;
@@ -62,7 +62,7 @@ export async function uploadImageToCloudinary(
   onProgress?: (update: UploadProgressUpdate) => void,
 ): Promise<string> {
   if (file.size > MAX_IMAGE_BYTES) {
-    throw new Error("Image must be 10 MB or smaller.");
+    throw new Error("Image must be 100 KB or smaller.");
   }
 
   onProgress?.({
