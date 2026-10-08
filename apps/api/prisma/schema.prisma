@@ -53,6 +53,7 @@ model User {
   followers        Follow[] @relation("Following")
   following        Follow[] @relation("Follower")
   reports          Report[]
+  readHistory      ArticleReadHistory[]
 
   @@map("users")
 }
@@ -94,12 +95,27 @@ model Article {
   author    User             @relation(fields: [authorId], references: [id], onDelete: Cascade)
   body      ArticleContent?
   likes     Like[]
-  comments  Comment[]
-  bookmarks Bookmark[]
+  comments     Comment[]
+  bookmarks    Bookmark[]
+  readHistory  ArticleReadHistory[]
 
   @@index([authorId])
   @@index([status, publishedAt(sort: Desc)])
   @@map("articles")
+}
+
+model ArticleReadHistory {
+  userId       String   @map("user_id")
+  articleId    String   @map("article_id")
+  lastViewedAt DateTime @default(now()) @map("last_viewed_at")
+  viewCount    Int      @default(1) @map("view_count")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, articleId])
+  @@index([userId, lastViewedAt(sort: Desc)])
+  @@map("article_read_history")
 }
 
 model ArticleContent {

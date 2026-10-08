@@ -3,6 +3,7 @@ import type { ArticleCardData } from "@/components/article-card";
 import { AlertBanner } from "@/components/ui/alert-banner";
 import { ProfileDrafts } from "@/components/profile-drafts";
 import { ProfilePublishedArticles } from "@/components/profile-published-articles";
+import { ProfileReadingHistory } from "@/components/profile-reading-history";
 import { API_URL } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
@@ -64,6 +65,8 @@ export default async function ProfilePage({
       <ProfilePublishedArticles profileSlug={slug} items={articles.items} />
 
       <ProfileDrafts profileSlug={slug} />
+
+      <ProfileReadingHistory profileSlug={slug} />
 
       <p className="mt-6 text-sm">
         <Link href="/" className="text-neutral-900 underline">

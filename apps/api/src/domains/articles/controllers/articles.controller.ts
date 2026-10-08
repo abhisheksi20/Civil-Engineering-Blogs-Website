@@ -15,6 +15,7 @@ import {
   updateArticle,
 } from "../services/articles.service.js";
 import { incrementArticleViews } from "../../analytics/services/analytics.service.js";
+import { recordArticleRead } from "../../reading-history/services/reading-history.service.js";
 
 const slugParams = z.object({ slug: z.string().min(1) });
 const articleIdParams = z.object({ articleId: z.string().min(1) });
@@ -50,6 +51,14 @@ export async function getArticleBySlugController(request: FastifyRequest, reply:
   if (article.status === "published") {
     await incrementArticleViews(article.id);
     article.viewCount += 1;
+    const viewerId = request.currentUser?.id;
+    if (viewerId) {
+      try {
+        await recordArticleRead(viewerId, article.id);
+      } catch {
+        /* history is best-effort; do not block the read */
+      }
+    }
   }
   return reply.send({ article });
 }

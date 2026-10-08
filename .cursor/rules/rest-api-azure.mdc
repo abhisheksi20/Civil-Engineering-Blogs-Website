@@ -25,6 +25,7 @@ Reference: [Azure REST API design](https://learn.microsoft.com/en-us/azure/archi
 
 - Likes: `POST` / `DELETE` `/articles/{articleId}/likes`
 - Bookmarks: `POST` / `DELETE` `/articles/{articleId}/bookmarks`; list at `GET /users/me/bookmarks`
+- Reading history: `GET /users/me/reading-history` (cursor pagination); written on published article read when authenticated
 - Comments: `GET` / `POST` `/articles/{articleId}/comments` (create body may include optional `parentId` for replies; see ADR 008)
 - Follows: `GET` / `POST` / `DELETE` `/users/me/follows` and `/users/me/follows/{userId}`
 

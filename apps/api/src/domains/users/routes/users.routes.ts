@@ -5,6 +5,7 @@ import {
   listFollowsController,
   unfollowController,
 } from "../../engagement/controllers/engagement.controller.js";
+import { listReadingHistoryController } from "../../reading-history/controllers/reading-history.controller.js";
 import {
   getPublicProfileController,
   suspendUserController,
@@ -14,6 +15,7 @@ import {
 export const usersRoutes: FastifyPluginAsync = async (app) => {
   app.patch("/me", updateMeController);
   app.get("/me/bookmarks", listBookmarksController);
+  app.get("/me/reading-history", listReadingHistoryController);
   app.get("/me/follows", listFollowsController);
   app.post("/me/follows/:userId", followController);
   app.delete("/me/follows/:userId", unfollowController);
