@@ -32,7 +32,10 @@ export function SiteNav() {
   );
 
   return (
-    <nav className="flex flex-wrap items-center gap-4 text-sm">
+    <nav
+      className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-x-3 gap-y-2 text-sm sm:gap-x-4"
+      aria-label="Account and actions"
+    >
       <Link href="/write" className={primaryClass}>
         <PenLine className={iconNav} aria-hidden />
         Write
@@ -43,9 +46,9 @@ export function SiteNav() {
             <Bookmark className={iconNav} aria-hidden />
             Saved
           </Link>
-          <Link href={`/u/${user.slug}`} className={linkClass}>
+          <Link href={`/u/${user.slug}`} className={cn(linkClass, "max-w-[10rem] sm:max-w-none")}>
             <User className={iconNav} aria-hidden />
-            {user.displayName}
+            <span className="truncate">{user.displayName}</span>
           </Link>
           <button
             type="button"

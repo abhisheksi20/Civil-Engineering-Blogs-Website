@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { IBM_Plex_Sans } from "next/font/google";
 import { AuthProvider } from "@/components/auth-provider";
 import { AppProviders } from "@/components/providers/app-providers";
+import { AppShell } from "@/components/app-shell";
 import { SiteHeader } from "@/components/site-header";
 import { cn } from "@/lib/utils";
 import "./globals.css";
@@ -26,7 +27,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AppProviders>
           <AuthProvider>
             <SiteHeader />
-            <main className={cn("mx-auto min-h-[70vh] max-w-3xl px-4 py-8")}>{children}</main>
+            <main className="min-h-[70vh]">
+              <AppShell>{children}</AppShell>
+            </main>
           </AuthProvider>
         </AppProviders>
       </body>

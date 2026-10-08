@@ -1,9 +1,4 @@
 import Link from "next/link";
-import {
-  CIVIL_DOMAINS,
-  CIVIL_DOMAIN_LABELS,
-  type CivilDomain,
-} from "@civblogs/shared";
 import type { ArticleCardData } from "@/components/article-card";
 import { FeedArticleList } from "@/components/feed-article-list";
 import { API_URL } from "@/lib/api";
@@ -27,30 +22,6 @@ async function getArticles(domain?: string, q?: string) {
   }
 }
 
-function TopicChip({
-  href,
-  label,
-  active,
-}: {
-  href: string;
-  label: string;
-  active: boolean;
-}) {
-  return (
-    <Link
-      href={href}
-      className={cn(
-        "shrink-0 rounded-full px-3.5 py-1.5 text-sm transition-colors",
-        active
-          ? "bg-neutral-900 text-white hover:bg-neutral-800 hover:text-white"
-          : "text-neutral-600 hover:bg-neutral-900 hover:text-white",
-      )}
-    >
-      {label}
-    </Link>
-  );
-}
-
 export default async function HomePage({
   searchParams,
 }: {
@@ -61,24 +32,7 @@ export default async function HomePage({
 
   return (
     <div>
-      <div
-        className={cn(
-          "-mx-4 flex gap-1 overflow-x-auto border-b border-neutral-200 px-4 pb-4",
-          "scrollbar-none",
-        )}
-      >
-        <TopicChip href="/" label="All" active={!sp.domain} />
-        {CIVIL_DOMAINS.map((domain) => (
-          <TopicChip
-            key={domain}
-            href={`/?domain=${domain}`}
-            label={CIVIL_DOMAIN_LABELS[domain as CivilDomain]}
-            active={sp.domain === domain}
-          />
-        ))}
-      </div>
-
-      <section className="pt-2">
+      <section>
         {data.items.length === 0 ? (
           <div className="py-16 text-center">
             <p className="font-serif text-2xl text-neutral-900">No stories yet</p>

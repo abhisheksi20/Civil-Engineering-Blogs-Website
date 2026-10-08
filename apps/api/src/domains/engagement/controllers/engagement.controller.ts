@@ -11,6 +11,7 @@ import {
   likeArticle,
   listBookmarks,
   listComments,
+  listFollows,
   unbookmarkArticle,
   unfollowUser,
   unlikeArticle,
@@ -80,6 +81,12 @@ export async function unfollowController(request: FastifyRequest, reply: Fastify
   const { userId } = parseParams(userIdParams, request);
   const result = await unfollowUser(user.id, userId);
   return reply.send(result);
+}
+
+export async function listFollowsController(request: FastifyRequest, reply: FastifyReply) {
+  const user = requireAuth(request, reply);
+  const users = await listFollows(user.id);
+  return reply.send({ users });
 }
 
 const hideCommentBody = z.object({

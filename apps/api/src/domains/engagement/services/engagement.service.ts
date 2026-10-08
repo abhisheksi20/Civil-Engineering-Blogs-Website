@@ -249,6 +249,35 @@ export async function unfollowUser(followerId: string, followingId: string) {
   return { following: false, removed: removed.count > 0 };
 }
 
+export async function listFollows(followerId: string) {
+  const rows = await prisma.follow.findMany({
+    where: { followerId },
+    orderBy: { createdAt: "desc" },
+    include: {
+      following: {
+        select: {
+          id: true,
+          displayName: true,
+          slug: true,
+          headline: true,
+          avatar: true,
+          isSuspended: true,
+        },
+      },
+    },
+  });
+
+  return rows
+    .filter((row) => !row.following.isSuspended)
+    .map((row) => ({
+      id: row.following.id,
+      displayName: row.following.displayName,
+      slug: row.following.slug,
+      headline: row.following.headline,
+      avatar: row.following.avatar ?? null,
+    }));
+}
+
 export async function hideComment(commentId: string) {
   try {
     const comment = await prisma.comment.update({

@@ -4,13 +4,23 @@ import { cn } from "@/lib/utils";
 
 export function SiteHeader() {
   return (
-    <header className={cn("sticky top-0 z-40 border-b border-neutral-200 bg-white")}>
-      <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-4">
+    <header
+      className={cn(
+        "sticky top-0 z-40 w-full border-b border-neutral-200",
+        "bg-white/95 backdrop-blur-sm supports-[backdrop-filter]:bg-white/90",
+      )}
+    >
+      <div
+        className={cn(
+          "mx-auto flex w-full max-w-6xl items-center justify-between gap-6 px-4",
+          "py-3 sm:py-4",
+        )}
+      >
         <Link
           href="/"
           className={cn(
-            "font-serif text-2xl tracking-tight text-neutral-900",
-            "hover:text-neutral-700",
+            "shrink-0 font-serif text-xl tracking-tight text-neutral-900 sm:text-2xl",
+            "transition-colors hover:text-neutral-700",
           )}
         >
           CivBlogs
