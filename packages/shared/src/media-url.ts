@@ -7,23 +7,19 @@ type JsonNode = {
   content?: JsonNode[];
 };
 
-/** HTTPS Cloudinary delivery URL for this account's cloud name. */
+const CLOUDINARY_HOST_PREFIX = "https://res.cloudinary.com/";
+
+/** HTTPS Cloudinary delivery URL for this account's cloud name (no DOM `URL` — ES2022 lib only). */
 export function isCloudinaryDeliveryUrl(src: string, cloudName: string): boolean {
   const name = cloudName.trim();
-  if (!name || !isSafeHref(src)) return false;
+  const trimmed = src.trim();
+  if (!name || !isSafeHref(trimmed)) return false;
+  if (!trimmed.toLowerCase().startsWith(CLOUDINARY_HOST_PREFIX)) return false;
 
-  let url: URL;
-  try {
-    url = new URL(src.trim());
-  } catch {
-    return false;
-  }
+  const pathAndQuery = trimmed.slice(CLOUDINARY_HOST_PREFIX.length);
+  const pathOnly = pathAndQuery.split("?")[0]?.split("#")[0] ?? "";
+  const segments = pathOnly.split("/").filter(Boolean);
 
-  if (url.protocol !== "https:" || url.hostname !== "res.cloudinary.com") {
-    return false;
-  }
-
-  const segments = url.pathname.split("/").filter(Boolean);
   return (
     segments.length >= 4 &&
     segments[0] === name &&
