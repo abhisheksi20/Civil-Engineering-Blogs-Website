@@ -230,3 +230,67 @@ Redeploy API after `WEB_ORIGIN` is correct (CORS).
 
 1. `GET https://<api>/health` → `{ "ok": true }`
 2. Open web URL → home feed, register, sign in
+
+---
+
+## Keep services awake (free tier)
+
+Render spins down web services after ~15 minutes without traffic. Use **external cron** so pings run even when both services are asleep.
+
+| Method | Wakes cold API + web? | Cost | Private GitHub repo? |
+|--------|------------------------|------|----------------------|
+| **External cron** (cron-job.org, etc.) | Yes | Free tier available | Yes (no repo access needed) |
+| **Render `type: cron` service** | Yes | ~$1/month minimum per cron job | Yes |
+| **GitHub Actions schedule** | Yes | Plan limits on private repos | Awkward on free private |
+
+---
+
+### External cron — cron-job.org (recommended, free)
+
+Works from the public internet; your repo stays **private**. Schedules use **UTC**.
+
+1. Create a free account at [cron-job.org](https://cron-job.org/en/).
+2. **Cronjobs → Create cronjob** — create **two** jobs (one per URL).
+
+**Job 1 — API**
+
+| Field | Value |
+|-------|--------|
+| Title | `CivBlogs API health` |
+| URL | `https://<your-api-host>/health` (same host as `API_ORIGIN`, no trailing slash) |
+| Schedule | Every **13** minutes (custom: `*/13 * * * *` if the UI supports cron syntax) |
+| Request method | GET |
+| Timeout | **120** seconds (cold starts on Render free tier can be slow) |
+
+**Job 2 — Web**
+
+| Field | Value |
+|-------|--------|
+| Title | `CivBlogs web home` |
+| URL | `https://<your-web-host>/` (same host as `WEB_ORIGIN`) |
+| Schedule | Every **13** minutes |
+| Request method | GET |
+| Timeout | **120** seconds |
+
+3. Enable **email on failure** (optional) so you know if a cold start or deploy broke a URL.
+4. Save both jobs, then use **Run now** on each once and confirm **200** in the execution history.
+5. Replace `<your-api-host>` / `<your-web-host>` with the hostnames from Render (e.g. `civblogs-api.onrender.com` and `civblogs-web.onrender.com`).
+
+**Why two jobs?** When both services are spun down, nothing inside your app runs. An external pinger must hit **API** and **web** separately.
+
+**Alternatives:** [UptimeRobot](https://uptimerobot.com/) (free tier often 5-minute minimum), [Better Stack](https://betterstack.com/uptime), or any HTTP monitor with a 10–15 minute interval.
+
+---
+
+### External cron — Render Cron Job (paid)
+
+1. In the [Render Dashboard](https://dashboard.render.com/) → **New +** → **Cron Job** (or add to `render.yaml` with `type: cron`).
+2. **Schedule:** `*/13 * * * *` (UTC).
+3. **Command** (native runtime, no repo change required):
+
+   ```bash
+   curl -fsS --max-time 120 "https://<your-api-host>/health" && curl -fsS --max-time 120 "https://<your-web-host>/"
+   ```
+
+4. Set no extra env if URLs are fixed; or use env vars `KEEPALIVE_API_URL` / `KEEPALIVE_WEB_URL` in the cron service and reference them in the command.
+5. Expect a **minimum ~$1/month** charge per cron job service ([Render cron pricing](https://render.com/docs/cronjobs)).
