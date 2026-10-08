@@ -490,6 +490,7 @@ export default function ArticlePage() {
                               type="button"
                               size="sm"
                               loading={commentPosting}
+                              disabled={commentPosting || !replyBody.trim()}
                               onClick={() => submitComment(root.id)}
                             >
                               {!commentPosting ? (
@@ -552,7 +553,12 @@ export default function ArticlePage() {
                 className="min-h-24 w-full rounded-md border border-neutral-200 bg-white p-3"
                 placeholder={isOwner ? "Reply or add a note for readers…" : "Add a comment"}
               />
-              <Button type="button" loading={commentPosting} onClick={() => submitComment()}>
+              <Button
+                type="button"
+                loading={commentPosting}
+                disabled={commentPosting || !commentBody.trim()}
+                onClick={() => submitComment()}
+              >
                 {!commentPosting ? (
                   <MessageSquare className={iconSm} aria-hidden />
                 ) : null}
