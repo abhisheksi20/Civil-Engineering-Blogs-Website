@@ -1,135 +1,28 @@
 "use client";
 
-import {
-  CIVIL_DOMAINS,
-  CIVIL_DOMAIN_LABELS,
-  type CivilDomain,
-} from "@civblogs/shared";
-import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
-import { apiFetch } from "@/lib/api";
-import { cn } from "@/lib/utils";
-import { useAuthStore } from "@/stores/auth-store";
+import { Suspense } from "react";
+import { SidebarNav } from "@/components/sidebar-nav";
 
-type FollowedUser = {
-  id: string;
-  displayName: string;
-  slug: string;
-  headline?: string;
-};
-
-function sidebarLinkClass(active: boolean) {
-  return cn(
-    "block rounded-md px-2.5 py-1.5 text-sm transition-colors",
-    active
-      ? "bg-neutral-900 text-white hover:bg-neutral-800 hover:text-white"
-      : "text-neutral-600 hover:bg-neutral-900 hover:text-white",
+function SidebarNavFallback() {
+  return (
+    <div className="space-y-4" aria-hidden>
+      <div className="h-4 w-16 animate-pulse rounded bg-neutral-100" />
+      <div className="h-24 animate-pulse rounded-md bg-neutral-100" />
+    </div>
   );
 }
 
 export function AppSidebar() {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const user = useAuthStore((s) => s.user);
-  const loaded = useAuthStore((s) => s.loaded);
-  const activeDomain = pathname === "/" ? searchParams.get("domain") : null;
-  const onHomeFeed = pathname === "/";
-
-  const [following, setFollowing] = useState<FollowedUser[]>([]);
-  const [followingLoaded, setFollowingLoaded] = useState(false);
-
-  useEffect(() => {
-    if (!loaded || !user) {
-      setFollowing([]);
-      setFollowingLoaded(false);
-      return;
-    }
-    let cancelled = false;
-    (async () => {
-      try {
-        const data = await apiFetch<{ users: FollowedUser[] }>("/api/users/me/follows");
-        if (!cancelled) setFollowing(data.users);
-      } catch {
-        if (!cancelled) setFollowing([]);
-      } finally {
-        if (!cancelled) setFollowingLoaded(true);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [loaded, user?.id]);
-
   return (
-    <aside className="w-full shrink-0 lg:w-56" aria-label="Site navigation">
-      <nav className="space-y-6 lg:sticky lg:top-24">
-        <div>
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
-            Feed
-          </h2>
-          <ul className="mt-2 space-y-0.5">
-            <li>
-              <Link
-                href="/"
-                className={sidebarLinkClass(onHomeFeed && !activeDomain)}
-              >
-                All stories
-              </Link>
-            </li>
-          </ul>
+    <aside
+      className="hidden w-56 shrink-0 lg:block"
+      aria-label="Site navigation"
+    >
+      <Suspense fallback={<SidebarNavFallback />}>
+        <div className="sticky top-24">
+          <SidebarNav />
         </div>
-
-        <div>
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
-            Topics
-          </h2>
-          <ul className="scrollbar-subtle mt-2 max-h-[min(50vh,20rem)] space-y-0.5 overflow-y-auto pr-1">
-            {CIVIL_DOMAINS.map((domain) => (
-              <li key={domain}>
-                <Link
-                  href={`/?domain=${domain}`}
-                  className={sidebarLinkClass(activeDomain === domain)}
-                >
-                  {CIVIL_DOMAIN_LABELS[domain as CivilDomain]}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {loaded && user ? (
-          <div>
-            <h2 className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
-              Following
-            </h2>
-            {!followingLoaded ? (
-              <p className="mt-2 text-sm text-neutral-500">Loading…</p>
-            ) : following.length === 0 ? (
-              <p className="mt-2 text-sm leading-snug text-neutral-500">
-                Follow authors from articles to see them here.
-              </p>
-            ) : (
-              <ul className="scrollbar-subtle mt-2 max-h-[min(40vh,16rem)] space-y-0.5 overflow-y-auto pr-1">
-                {following.map((author) => (
-                  <li key={author.id}>
-                    <Link
-                      href={`/u/${author.slug}`}
-                      className={cn(
-                        sidebarLinkClass(pathname === `/u/${author.slug}`),
-                        "truncate",
-                      )}
-                      title={author.displayName}
-                    >
-                      {author.displayName}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        ) : null}
-      </nav>
+      </Suspense>
     </aside>
   );
 }

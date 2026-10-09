@@ -1,4 +1,6 @@
+import { PenLine } from "lucide-react";
 import Link from "next/link";
+import { MobileNavMenuButton } from "@/components/mobile-nav-provider";
 import { SiteNav } from "@/components/site-nav";
 import { WhatsNewPopover } from "@/components/whats-new-popover";
 import { cn } from "@/lib/utils";
@@ -13,20 +15,31 @@ export function SiteHeader() {
     >
       <div
         className={cn(
-          "mx-auto flex w-full max-w-6xl items-center justify-between gap-6 px-4",
+          "mx-auto flex w-full max-w-6xl items-center gap-2 px-3 sm:gap-4 sm:px-4",
           "py-3 sm:py-4",
         )}
       >
+        <MobileNavMenuButton />
         <Link
           href="/"
           className={cn(
-            "shrink-0 font-serif text-xl tracking-tight text-neutral-900 sm:text-2xl",
+            "min-w-0 shrink font-serif text-xl tracking-tight text-neutral-900 sm:text-2xl",
             "transition-colors hover:text-neutral-700",
           )}
         >
           CivBlogs
         </Link>
-        <div className="flex min-w-0 flex-1 items-center justify-end gap-2 sm:gap-4">
+        <div className="ml-auto flex min-w-0 items-center justify-end gap-1 sm:gap-2 lg:gap-4">
+          <Link
+            href="/write"
+            className={cn(
+              "inline-flex size-9 items-center justify-center rounded-full lg:hidden",
+              "bg-neutral-900 text-white hover:bg-neutral-800 hover:text-white",
+            )}
+            aria-label="Write"
+          >
+            <PenLine className="size-4" aria-hidden />
+          </Link>
           <WhatsNewPopover />
           <SiteNav />
         </div>
