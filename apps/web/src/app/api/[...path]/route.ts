@@ -74,7 +74,7 @@ async function proxyRequest(request: NextRequest, pathSegments: string[]) {
     body: hasBody ? await request.arrayBuffer() : undefined,
   });
 
-  let bodyBuffer =
+  const bodyBuffer =
     upstream.status === 204 || upstream.status === 205
       ? null
       : await upstream.arrayBuffer();
