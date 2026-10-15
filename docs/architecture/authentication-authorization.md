@@ -160,10 +160,11 @@ Draft articles: **author** only (404 to others). Published: public.
 
 ## Troubleshooting
 
-1. **403 Invalid CSRF** — Reload the page so middleware sets `civblogs_csrf`, then retry. Mutations must use `apiFetch` (adds `X-CSRF-Token`).
-2. **401 after sign-in** — Check BFF `API_URL` and API health; confirm `Set-Cookie` on login in Network tab (Application → Cookies → `civblogs_session`, HttpOnly).
-3. **401 on save** — Session expired or revoked; sign in again.
-4. **API `currentUser` always null** — Auth plugin must use `fastify-plugin`; restart API after auth changes.
+1. **403 Invalid origin** on logout/save (Render) — Middleware compares `Origin` to the **public** site URL using `x-forwarded-host` / `x-forwarded-proto`. Optional override: `WEB_PUBLIC_ORIGIN=https://your-web.onrender.com` on the web service.
+2. **403 Invalid CSRF** — Reload the page so middleware sets `civblogs_csrf`, then retry. Mutations must use `apiFetch` (adds `X-CSRF-Token`).
+3. **401 after sign-in** — Check BFF `API_URL` and API health; confirm `Set-Cookie` on login in Network tab (Application → Cookies → `civblogs_session`, HttpOnly).
+4. **401 on save** — Session expired or revoked; sign in again.
+5. **API `currentUser` always null** — Auth plugin must use `fastify-plugin`; restart API after auth changes.
 
 ---
 

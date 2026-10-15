@@ -99,7 +99,7 @@ export function WhatsNewPopover() {
         aria-expanded={open}
         aria-haspopup="dialog"
         className={cn(
-          "relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm",
+          "relative inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-sm",
           "text-neutral-600 transition-colors hover:bg-neutral-900 hover:text-white",
           open && "bg-neutral-900 text-white hover:text-white",
         )}

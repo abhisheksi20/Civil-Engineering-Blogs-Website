@@ -4,6 +4,7 @@ import {
   SESSION_COOKIE_NAME,
 } from "@civblogs/shared";
 import { NextResponse, type NextRequest } from "next/server";
+import { expectedRequestOrigin, requestOriginAllowed } from "@/lib/public-origin";
 
 const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
@@ -37,20 +38,6 @@ function ensureCsrfCookie(request: NextRequest, response: NextResponse): void {
   appendCsrfCookie(response, generateCsrfToken());
 }
 
-function requestOriginAllowed(request: NextRequest): boolean {
-  const expected = request.nextUrl.origin;
-  const origin = request.headers.get("origin");
-  if (origin) return origin === expected;
-
-  const referer = request.headers.get("referer");
-  if (!referer) return false;
-  try {
-    return new URL(referer).origin === expected;
-  } catch {
-    return false;
-  }
-}
-
 function validateCsrf(request: NextRequest): boolean {
   const header = request.headers.get(CSRF_HEADER_NAME);
   const cookie = request.cookies.get(CSRF_COOKIE_NAME)?.value;
@@ -73,7 +60,7 @@ export function middleware(request: NextRequest) {
   for (const prefix of PROTECTED_PREFIXES) {
     if (pathname === prefix || pathname.startsWith(`${prefix}/`)) {
       if (!request.cookies.get(SESSION_COOKIE_NAME)?.value) {
-        const login = new URL("/login", request.url);
+        const login = new URL("/login", expectedRequestOrigin(request));
         login.searchParams.set("next", pathname);
         return NextResponse.redirect(login);
       }
