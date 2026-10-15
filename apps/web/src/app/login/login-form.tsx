@@ -73,6 +73,11 @@ export function LoginForm() {
           Create an account
         </Link>
       </p>
+      <p className="mt-2 text-sm text-neutral-500">
+        <Link href="/privacy" className="text-neutral-900 underline">
+          Privacy notice
+        </Link>
+      </p>
       <form className="mt-6 space-y-4" onSubmit={onSubmit}>
         <label className="block text-sm">
           Email

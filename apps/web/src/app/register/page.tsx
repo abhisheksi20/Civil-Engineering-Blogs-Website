@@ -127,6 +127,13 @@ export default function RegisterPage() {
           Sign in
         </Link>
       </p>
+      <p className="mt-2 text-sm text-neutral-500">
+        Creating an account stores your email so we can send a verification code. Read the{" "}
+        <Link href="/privacy" className="text-neutral-900 underline">
+          privacy notice
+        </Link>
+        .
+      </p>
       <form className="mt-6 space-y-4" onSubmit={onSubmit}>
         {step === "details" ? (
           <>
