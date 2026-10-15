@@ -73,6 +73,21 @@ model Session {
   @@map("sessions")
 }
 
+model EmailVerificationChallenge {
+  id              String   @id @default(cuid())
+  email           String   @unique
+  codeHash        String   @map("code_hash")
+  expiresAt       DateTime @map("expires_at")
+  attempts        Int      @default(0)
+  sentAt          DateTime @map("sent_at")
+  sendCount       Int      @default(1) @map("send_count")
+  windowStartedAt DateTime @map("window_started_at")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@map("email_verification_challenges")
+}
+
 model Article {
   id           String        @id @default(cuid())
   authorId     String        @map("author_id")

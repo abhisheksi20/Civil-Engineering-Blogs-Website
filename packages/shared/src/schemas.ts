@@ -1,9 +1,43 @@
 import { z } from "zod";
 import {
+  AUTH_DISPLAY_NAME_MAX_LENGTH,
+  AUTH_DISPLAY_NAME_MIN_LENGTH,
+  AUTH_EMAIL_CODE_LENGTH,
+  AUTH_EMAIL_MAX_LENGTH,
+  AUTH_PASSWORD_MAX_LENGTH,
+  AUTH_PASSWORD_MIN_LENGTH,
+} from "./auth-limits.js";
+import {
   articleStatusSchema,
   civilDomainSchema,
   contentTypeSchema,
 } from "./enums.js";
+
+const authEmailSchema = z
+  .string()
+  .trim()
+  .min(1, "Email is required")
+  .max(AUTH_EMAIL_MAX_LENGTH, `Email must be at most ${AUTH_EMAIL_MAX_LENGTH} characters`)
+  .email("Enter a valid email address");
+
+const authPasswordLoginSchema = z
+  .string()
+  .min(1, "Password is required")
+  .max(
+    AUTH_PASSWORD_MAX_LENGTH,
+    `Password must be at most ${AUTH_PASSWORD_MAX_LENGTH} characters`,
+  );
+
+const authPasswordRegisterSchema = z
+  .string()
+  .min(
+    AUTH_PASSWORD_MIN_LENGTH,
+    `Password must be at least ${AUTH_PASSWORD_MIN_LENGTH} characters`,
+  )
+  .max(
+    AUTH_PASSWORD_MAX_LENGTH,
+    `Password must be at most ${AUTH_PASSWORD_MAX_LENGTH} characters`,
+  );
 
 export const tipTapDocSchema = z
   .object({
@@ -23,17 +57,53 @@ export const mediaAssetSchema = z.object({
 
 export type MediaAsset = z.infer<typeof mediaAssetSchema>;
 
-export const registerSchema = z.object({
-  email: z.string().email().max(254),
-  password: z.string().min(8).max(128),
-  displayName: z.string().trim().min(2).max(80),
+const authDisplayNameSchema = z
+  .string()
+  .trim()
+  .min(
+    AUTH_DISPLAY_NAME_MIN_LENGTH,
+    `Display name must be at least ${AUTH_DISPLAY_NAME_MIN_LENGTH} characters`,
+  )
+  .max(
+    AUTH_DISPLAY_NAME_MAX_LENGTH,
+    `Display name must be at most ${AUTH_DISPLAY_NAME_MAX_LENGTH} characters`,
+  );
+
+const authEmailCodeSchema = z
+  .string()
+  .trim()
+  .regex(
+    new RegExp(`^\\d{${AUTH_EMAIL_CODE_LENGTH}}$`),
+    `Enter the ${AUTH_EMAIL_CODE_LENGTH}-digit code from your email`,
+  );
+
+export const registerDetailsSchema = z.object({
+  email: authEmailSchema,
+  password: authPasswordRegisterSchema,
+  displayName: authDisplayNameSchema,
+});
+
+export type RegisterDetailsInput = z.infer<typeof registerDetailsSchema>;
+
+export const emailVerificationRequestSchema = z.object({
+  email: authEmailSchema,
+});
+
+export type EmailVerificationRequestInput = z.infer<typeof emailVerificationRequestSchema>;
+
+export const emailVerificationPreviewQuerySchema = z.object({
+  email: authEmailSchema,
+});
+
+export const registerSchema = registerDetailsSchema.extend({
+  code: authEmailCodeSchema,
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 
 export const loginSchema = z.object({
-  email: z.string().email().max(254),
-  password: z.string().min(1).max(128),
+  email: authEmailSchema,
+  password: authPasswordLoginSchema,
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;

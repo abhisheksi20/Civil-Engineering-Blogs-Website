@@ -1,0 +1,29 @@
+---
+description: Zod validation for user input — shared schemas, limits, and forms
+globs: packages/shared/**/*.ts,apps/web/**/*.{tsx,ts},apps/api/**/*.ts
+alwaysApply: true
+---
+
+# Zod validation
+
+1. **Single source of truth:** Define field limits and Zod schemas in `@civblogs/shared` (`schemas.ts`, `auth-limits.ts`). API controllers use `parseBody(schema, request)`; never duplicate ad-hoc min/max in only the client or only the API.
+2. **Export limits:** Use named constants (e.g. `AUTH_EMAIL_MAX_LENGTH`) for `maxLength` / `minLength` on HTML inputs so UI matches Zod.
+3. **Client forms:** Before `apiFetch`, run `schema.safeParse(...)` on form values. On failure, show `firstZodErrorMessage(result.error)` — do not submit invalid payloads.
+4. **Strings:** Prefer `.trim()` on email and display names in the schema; passwords are not trimmed.
+5. **New fields:** Add `.max()` on every unbounded string; add tests in `packages/shared/src/schemas.test.ts` for reject-at-limit cases.
+
+```tsx
+// Good — shared schema + HTML maxLength + client parse
+import { loginSchema, firstZodErrorMessage, AUTH_EMAIL_MAX_LENGTH } from "@civblogs/shared";
+
+const parsed = loginSchema.safeParse({ email, password });
+if (!parsed.success) {
+  setError(firstZodErrorMessage(parsed.error));
+  return;
+}
+```
+
+```tsx
+// Bad — required only, no max, no Zod on submit
+<input name="email" type="email" required />
+```

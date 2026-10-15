@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  AUTH_EMAIL_CODE_LENGTH,
+  AUTH_EMAIL_MAX_LENGTH,
+  AUTH_PASSWORD_MAX_LENGTH,
+} from "./auth-limits.js";
+import {
   createArticleSchema,
   createCommentSchema,
+  emailVerificationRequestSchema,
   loginSchema,
   registerSchema,
   articleListQuerySchema,
@@ -13,6 +19,7 @@ describe("registerSchema", () => {
       email: "user@example.com",
       password: "password1",
       displayName: "Test User",
+      code: "123456",
     });
     expect(result.success).toBe(true);
   });
@@ -22,6 +29,47 @@ describe("registerSchema", () => {
       email: "user@example.com",
       password: "short",
       displayName: "Test User",
+      code: "123456",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects email over max length", () => {
+    const result = registerSchema.safeParse({
+      email: `${"a".repeat(AUTH_EMAIL_MAX_LENGTH)}@b.co`,
+      password: "password1",
+      displayName: "Test User",
+      code: "123456",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects password over max length", () => {
+    const result = registerSchema.safeParse({
+      email: "user@example.com",
+      password: "x".repeat(AUTH_PASSWORD_MAX_LENGTH + 1),
+      displayName: "Test User",
+      code: "123456",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects a code that is not 6 digits", () => {
+    const result = registerSchema.safeParse({
+      email: "user@example.com",
+      password: "password1",
+      displayName: "Test User",
+      code: "12345",
+    });
+    expect(result.success).toBe(false);
+    expect(AUTH_EMAIL_CODE_LENGTH).toBe(6);
+  });
+});
+
+describe("emailVerificationRequestSchema", () => {
+  it("rejects email over max length", () => {
+    const result = emailVerificationRequestSchema.safeParse({
+      email: `${"a".repeat(AUTH_EMAIL_MAX_LENGTH)}@b.co`,
     });
     expect(result.success).toBe(false);
   });
@@ -40,6 +88,22 @@ describe("loginSchema", () => {
     const result = loginSchema.safeParse({
       email: "not-an-email",
       password: "password1",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects password over max length", () => {
+    const result = loginSchema.safeParse({
+      email: "user@example.com",
+      password: "p".repeat(AUTH_PASSWORD_MAX_LENGTH + 1),
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects empty password", () => {
+    const result = loginSchema.safeParse({
+      email: "user@example.com",
+      password: "",
     });
     expect(result.success).toBe(false);
   });

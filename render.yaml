@@ -38,6 +38,12 @@ services:
         sync: false
       - key: CLOUDINARY_FOLDER
         value: civblogs
+      - key: SMTP_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: EMAIL_OTP_SECRET
+        sync: false
 
   - type: web
     name: civblogs-web

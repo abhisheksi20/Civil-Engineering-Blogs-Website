@@ -1,6 +1,13 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { loginSchema, registerSchema } from "@civblogs/shared";
-import { parseBody } from "../../../shared/validation/parse.js";
+import {
+  emailVerificationPreviewQuerySchema,
+  emailVerificationRequestSchema,
+  loginSchema,
+  registerSchema,
+} from "@civblogs/shared";
+import { env } from "../../../config/env.js";
+import { parseBody, parseQuery } from "../../../shared/validation/parse.js";
+import { readDevEmailCode } from "../email-delivery.js";
 import { getSessionIdFromRequest } from "../auth-token.js";
 import {
   authenticateUser,
@@ -8,12 +15,41 @@ import {
   destroySession,
   registerUser,
 } from "../services/auth.service.js";
+import { requestEmailVerification } from "../services/email-verification.service.js";
 
 export async function registerController(_request: FastifyRequest, reply: FastifyReply) {
   const body = parseBody(registerSchema, _request);
   const user = await registerUser(body);
   const session = await createSession(user.id);
   return reply.status(201).send({ user, sessionToken: session.sessionId });
+}
+
+export async function requestEmailVerificationController(
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  const body = parseBody(emailVerificationRequestSchema, request);
+  const result = await requestEmailVerification(body.email);
+  return reply.send(result);
+}
+
+export async function emailVerificationPreviewController(
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  if (env.NODE_ENV === "production") {
+    return reply.status(404).send({
+      error: { code: "NOT_FOUND", message: "Not found" },
+    });
+  }
+  const query = parseQuery(emailVerificationPreviewQuerySchema, request);
+  const code = readDevEmailCode(query.email);
+  if (!code) {
+    return reply.status(404).send({
+      error: { code: "NOT_FOUND", message: "No verification code for that email" },
+    });
+  }
+  return reply.send({ code });
 }
 
 export async function loginController(_request: FastifyRequest, reply: FastifyReply) {

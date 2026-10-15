@@ -3,8 +3,12 @@ import { nanoid } from "nanoid";
 import type { LoginInput, RegisterInput } from "@civblogs/shared";
 import { AppError } from "../../../shared/errors/app-error.js";
 import { env } from "../../../config/env.js";
+import { Prisma, type User } from "../../../infrastructure/postgres/db-types.js";
 import { prisma } from "../../../infrastructure/postgres/prisma.js";
-import type { User } from "../../../infrastructure/postgres/db-types.js";
+import {
+  assertEmailVerificationCode,
+  emailCodeHash,
+} from "./email-verification.service.js";
 
 function slugify(value: string): string {
   return value
@@ -32,19 +36,43 @@ export async function registerUser(input: RegisterInput) {
     throw new AppError(409, "Email already registered", "EMAIL_TAKEN");
   }
 
+  await assertEmailVerificationCode(email, input.code);
+
   const passwordHash = await bcrypt.hash(input.password, 12);
   const slug = await uniqueSlug(input.displayName);
+  const codeHash = emailCodeHash(email, input.code);
 
-  const user = await prisma.user.create({
-    data: {
-      email,
-      passwordHash,
-      displayName: input.displayName,
-      slug,
-    },
-  });
-
-  return sanitizeUser(user);
+  try {
+    const user = await prisma.$transaction(async (tx) => {
+      const consumed = await tx.emailVerificationChallenge.deleteMany({
+        where: {
+          email,
+          codeHash,
+          expiresAt: { gt: new Date() },
+        },
+      });
+      if (consumed.count !== 1) {
+        throw new AppError(400, "That code is incorrect or has expired.", "INVALID_CODE");
+      }
+      return tx.user.create({
+        data: {
+          email,
+          passwordHash,
+          displayName: input.displayName,
+          slug,
+        },
+      });
+    });
+    return sanitizeUser(user);
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      throw new AppError(409, "Email already registered", "EMAIL_TAKEN");
+    }
+    throw error;
+  }
 }
 
 export async function authenticateUser(input: LoginInput) {

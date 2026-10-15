@@ -6,6 +6,12 @@ import { FormEvent, useState } from "react";
 import { AlertBanner } from "@/components/ui/alert-banner";
 import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
+import {
+  AUTH_EMAIL_MAX_LENGTH,
+  AUTH_PASSWORD_MAX_LENGTH,
+  firstZodErrorMessage,
+  loginSchema,
+} from "@civblogs/shared";
 import { syncAuthFromSession } from "@/lib/auth-client";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useAuthStore, type AuthUser } from "@/stores/auth-store";
@@ -23,13 +29,19 @@ export function LoginForm() {
     setLoading(true);
     setError(null);
     const form = new FormData(e.currentTarget);
+    const parsed = loginSchema.safeParse({
+      email: form.get("email"),
+      password: form.get("password"),
+    });
+    if (!parsed.success) {
+      setError(firstZodErrorMessage(parsed.error));
+      setLoading(false);
+      return;
+    }
     try {
       const data = await apiFetch<{ user: AuthUser }>("/api/auth/login", {
         method: "POST",
-        body: JSON.stringify({
-          email: form.get("email"),
-          password: form.get("password"),
-        }),
+        body: JSON.stringify(parsed.data),
       });
       if (!data.user) {
         throw new ApiError(502, "Invalid sign-in response from server");
@@ -68,10 +80,18 @@ export function LoginForm() {
             name="email"
             type="email"
             required
+            maxLength={AUTH_EMAIL_MAX_LENGTH}
+            autoComplete="email"
             className="mt-1 h-10 w-full rounded-md border border-neutral-200 px-3"
           />
         </label>
-        <PasswordInput label="Password" name="password" required autoComplete="current-password" />
+        <PasswordInput
+          label="Password"
+          name="password"
+          required
+          maxLength={AUTH_PASSWORD_MAX_LENGTH}
+          autoComplete="current-password"
+        />
         {error ? <AlertBanner message={error} variant="error" /> : null}
         <Button type="submit" loading={loading} className="w-full">
           Sign in

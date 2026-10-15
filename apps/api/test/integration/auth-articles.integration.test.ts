@@ -24,7 +24,22 @@ describe.skipIf(!runIntegration)("API integration — auth & articles", () => {
     await app.close();
   });
 
-  it("POST /api/auth/register returns sessionToken", async () => {
+  async function issueCode(targetEmail: string): Promise<string> {
+    const send = await app.inject({
+      method: "POST",
+      url: "/api/auth/email-verifications",
+      payload: { email: targetEmail },
+    });
+    expect(send.statusCode).toBe(200);
+    const preview = await app.inject({
+      method: "GET",
+      url: `/api/auth/email-verifications/preview?email=${encodeURIComponent(targetEmail)}`,
+    });
+    expect(preview.statusCode).toBe(200);
+    return (preview.json() as { code: string }).code;
+  }
+
+  it("POST /api/auth/register rejects a missing code", async () => {
     const res = await app.inject({
       method: "POST",
       url: "/api/auth/register",
@@ -34,11 +49,75 @@ describe.skipIf(!runIntegration)("API integration — auth & articles", () => {
         displayName: `Vitest User ${unique}`,
       },
     });
+    expect(res.statusCode).toBe(400);
+  });
+
+  it("POST /api/auth/register rejects a wrong code", async () => {
+    const target = `wrong-${unique}@example.com`;
+    const code = await issueCode(target);
+    const wrong = code === "000000" ? "111111" : "000000";
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/auth/register",
+      payload: {
+        email: target,
+        password,
+        displayName: `Wrong Code ${unique}`,
+        code: wrong,
+      },
+    });
+    expect(res.statusCode).toBe(400);
+    expect((res.json() as { error: { code: string } }).error.code).toBe("INVALID_CODE");
+  });
+
+  it("POST /api/auth/register returns sessionToken after the email code", async () => {
+    const code = await issueCode(email);
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/auth/register",
+      payload: {
+        email,
+        password,
+        displayName: `Vitest User ${unique}`,
+        code,
+      },
+    });
     expect(res.statusCode).toBe(201);
     const body = res.json() as { user: { id: string }; sessionToken: string };
     expect(body.sessionToken).toBeTruthy();
     expect(body.user.id).toBeTruthy();
     sessionToken = body.sessionToken;
+
+    const reused = await app.inject({
+      method: "POST",
+      url: "/api/auth/register",
+      payload: {
+        email: `other-${unique}@example.com`,
+        password,
+        displayName: `Other ${unique}`,
+        code,
+      },
+    });
+    expect(reused.statusCode).toBe(400);
+
+    const taken = await app.inject({
+      method: "POST",
+      url: "/api/auth/email-verifications",
+      payload: { email },
+    });
+    expect(taken.statusCode).toBe(409);
+  });
+
+  it("POST /api/auth/email-verifications enforces the resend cooldown", async () => {
+    const target = `cooldown-${unique}@example.com`;
+    await issueCode(target);
+    const again = await app.inject({
+      method: "POST",
+      url: "/api/auth/email-verifications",
+      payload: { email: target },
+    });
+    expect(again.statusCode).toBe(429);
+    expect((again.json() as { error: { code: string } }).error.code).toBe("CODE_RECENTLY_SENT");
   });
 
   it("GET /api/auth/me requires Bearer token", async () => {

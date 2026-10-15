@@ -177,6 +177,9 @@ Do **not** use any command containing `corepack enable`.
 | `WEB_ORIGIN` | **Step 2** — web URL from Step 3 |
 | `API_ORIGIN` | **Step 2** — this service’s URL, e.g. `https://civblogs-api.onrender.com` |
 | `CLOUDINARY_*` | Optional until you need image upload in the editor |
+| `SMTP_KEY` | Brevo API key (`xkeysib-…`) used to send registration codes |
+| `MAIL_FROM` | Verified Brevo sender, e.g. `civilblogs.mail@gmail.com` |
+| `EMAIL_OTP_SECRET` | Random string, at least 16 characters. The API will not start in production without it. |
 
 Link Postgres: API service → **Environment** → **Add from Database** → select your DB.
 
