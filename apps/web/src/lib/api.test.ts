@@ -1,30 +1,31 @@
+import { CSRF_COOKIE_NAME, CSRF_HEADER_NAME } from "@civblogs/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, apiFetch } from "./api";
-import { setSessionToken } from "./session-token";
 
 describe("apiFetch", () => {
   beforeEach(() => {
     vi.stubGlobal("fetch", vi.fn());
+    document.cookie = `${CSRF_COOKIE_NAME}=csrf-test-token; path=/`;
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
-    setSessionToken(null);
+    document.cookie = `${CSRF_COOKIE_NAME}=; Max-Age=0; path=/`;
   });
 
-  it("sends Authorization when token is in localStorage", async () => {
-    setSessionToken("my-session");
+  it("uses credentials include and CSRF header on POST", async () => {
     const fetchMock = vi.mocked(fetch);
     fetchMock.mockResolvedValueOnce(
       new Response(JSON.stringify({ ok: true }), { status: 200 }),
     );
 
-    await apiFetch("/api/auth/me");
+    await apiFetch("/api/articles", { method: "POST", body: "{}" });
 
     expect(fetchMock).toHaveBeenCalledOnce();
     const [, init] = fetchMock.mock.calls[0]!;
     const headers = init?.headers as Headers;
-    expect(headers.get("Authorization")).toBe("Bearer my-session");
+    expect(init?.credentials).toBe("include");
+    expect(headers.get(CSRF_HEADER_NAME)).toBe("csrf-test-token");
     expect(init?.cache).toBe("no-store");
   });
 

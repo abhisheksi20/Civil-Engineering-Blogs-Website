@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
 import { syncAuthFromSession } from "@/lib/auth-client";
 import { ApiError, apiFetch } from "@/lib/api";
-import { setSessionToken } from "@/lib/session-token";
 import { useAuthStore, type AuthUser } from "@/stores/auth-store";
 
 export default function RegisterPage() {
@@ -24,7 +23,7 @@ export default function RegisterPage() {
     setError(null);
     const form = new FormData(e.currentTarget);
     try {
-      const data = await apiFetch<{ user: AuthUser; sessionToken: string }>("/api/auth/register", {
+      const data = await apiFetch<{ user: AuthUser }>("/api/auth/register", {
         method: "POST",
         body: JSON.stringify({
           displayName: form.get("displayName"),
@@ -32,10 +31,9 @@ export default function RegisterPage() {
           password: form.get("password"),
         }),
       });
-      if (!data.sessionToken || !data.user) {
+      if (!data.user) {
         throw new ApiError(502, "Invalid registration response from server");
       }
-      setSessionToken(data.sessionToken);
       setUser(data.user);
       setLoaded(true);
       const verified = await syncAuthFromSession();

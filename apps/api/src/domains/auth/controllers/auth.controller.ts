@@ -1,7 +1,7 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { loginSchema, registerSchema } from "@civblogs/shared";
 import { parseBody } from "../../../shared/validation/parse.js";
-import { getBearerSessionToken } from "../auth-token.js";
+import { getSessionIdFromRequest } from "../auth-token.js";
 import {
   authenticateUser,
   createSession,
@@ -24,7 +24,7 @@ export async function loginController(_request: FastifyRequest, reply: FastifyRe
 }
 
 export async function logoutController(request: FastifyRequest, reply: FastifyReply) {
-  const sessionId = getBearerSessionToken(request);
+  const sessionId = getSessionIdFromRequest(request);
   if (sessionId) await destroySession(sessionId);
   return reply.status(204).send();
 }

@@ -1,7 +1,7 @@
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify";
 import fp from "fastify-plugin";
 import { AppError } from "../../shared/errors/app-error.js";
-import { getBearerSessionToken } from "./auth-token.js";
+import { getSessionIdFromRequest } from "./auth-token.js";
 import { getUserBySessionId } from "./services/auth.service.js";
 
 export type AuthUser = {
@@ -26,7 +26,7 @@ const authPluginImpl: FastifyPluginAsync = async (app) => {
   app.decorateRequest("currentUser", null);
 
   app.addHook("preHandler", async (request: FastifyRequest) => {
-    const sessionId = getBearerSessionToken(request);
+    const sessionId = getSessionIdFromRequest(request);
     if (!sessionId) {
       request.currentUser = null;
       return;

@@ -1,8 +1,8 @@
 # Authentication & authorization architecture
 
-This document describes how **civblogs** authenticates users and enforces access on the API and web app as implemented today (Bearer session tokens, Postgres sessions).
+How **civblogs** authenticates users and enforces access on the API and web app (HttpOnly session cookies, CSRF, Postgres sessions).
 
-> Historical note: [ADR 002](../adr/002-authentication-sessions.md) originally chose HTTP-only cookies. Development moved to **Bearer tokens in `localStorage`** to avoid cross-origin cookie issues; session rows in Postgres are unchanged.
+> **Why:** [ADR 011](../adr/011-httpOnly-session-cookies.md) (replaces Bearer-in-`localStorage` transport). Session storage in Postgres unchanged from [ADR 002](../adr/002-authentication-sessions.md).
 
 ---
 
@@ -10,35 +10,36 @@ This document describes how **civblogs** authenticates users and enforces access
 
 ```mermaid
 flowchart TB
-  subgraph Browser["Browser (Next.js client)"]
+  subgraph Browser["Browser"]
     UI["Pages & components"]
-    LS[("localStorage<br/>civblogs_session_token")]
-    AF["apiFetch()"]
+    AF["apiFetch() credentials:include"]
     UI --> AF
-    AF --> LS
   end
 
   subgraph Web["Next.js (apps/web)"]
-    BFF["Route handler<br/>app/api/[...path]/route.ts"]
+    MW["middleware.ts<br/>CSRF, session→Authorization, /write guard"]
+    BFF["BFF app/api/[...path]/route.ts<br/>Set-Cookie on login"]
+    RSC["serverApiFetch + cookies()"]
+    MW --> BFF
   end
 
-  subgraph API["Fastify API (apps/api)"]
-    CORS["@fastify/cors"]
-    AUTH["auth plugin<br/>preHandler + currentUser"]
-    ROUTES["Domain routes<br/>auth, articles, users, …"]
-    CORS --> AUTH --> ROUTES
+  subgraph API["Fastify API"]
+    AUTH["auth plugin<br/>Cookie or Bearer → currentUser"]
+    ROUTES["Domain routes"]
+    AUTH --> ROUTES
   end
 
   subgraph DB["PostgreSQL"]
-    USERS[("users")]
     SESS[("sessions")]
+    USERS[("users")]
   end
 
-  AF -->|"same-origin<br/>/api/* + Authorization"| BFF
-  BFF -->|"proxy<br/>Authorization forwarded"| API
+  AF --> MW
+  MW --> BFF
+  BFF -->|"Cookie + Authorization"| API
+  RSC --> API
   AUTH --> SESS
   AUTH --> USERS
-  ROUTES --> USERS
 ```
 
 ---
@@ -49,12 +50,13 @@ flowchart TB
 |--------|----------------|
 | Identity | `users` row (email, bcrypt `passwordHash`, profile, `role`) |
 | Session | Opaque `sessionId` (`nanoid(48)`) in `sessions` with `expiresAt` |
-| Proof of session | `Authorization: Bearer <sessionId>` on each API request |
-| Web storage | `localStorage` key `civblogs_session_token` |
-| Password hashing | bcrypt (cost 12) at rest on the API |
-| Password in transit | **HTTPS (TLS)** on production; login JSON sends the plain password inside an encrypted TLS tunnel — do not use Base64 or other client “encoding” (that is not encryption and adds no security) |
+| Browser proof | HttpOnly cookie `civblogs_session` (set by BFF, not readable by JS) |
+| API proof | `Cookie: civblogs_session=…` and/or `Authorization: Bearer <sessionId>` |
+| CSRF | Cookie `civblogs_csrf` + header `X-CSRF-Token` on mutating `/api/*` (except login/register) |
+| Password hashing | bcrypt (cost 12) |
+| Password in transit | HTTPS in production; plain password only inside TLS |
 
-There are **no session cookies** in the current stack. The API does not issue JWTs; the bearer value is the primary key of the session row.
+The API does not issue JWTs; the session id is the primary key of the `sessions` row.
 
 ---
 
@@ -63,45 +65,40 @@ There are **no session cookies** in the current stack. The API does not issue JW
 ```mermaid
 sequenceDiagram
   participant U as User
-  participant W as Web (client)
-  participant B as Next BFF
-  participant A as Fastify API
+  participant W as Web client
+  participant M as Middleware
+  participant B as BFF
+  participant A as API
   participant P as Postgres
 
-  Note over U,P: Register (same flow as login after user row exists)
-  U->>W: Submit register form
-  W->>B: POST /api/auth/register + JSON body
-  B->>A: POST /api/auth/register
-  A->>P: INSERT user, INSERT session
-  A-->>W: 201 { user, sessionToken }
-  W->>W: localStorage.setItem(sessionToken)
-  W->>W: auth store setUser(user)
+  U->>W: POST login
+  W->>M: /api/auth/login
+  M->>B: forward (no CSRF on login)
+  B->>A: POST register/login
+  A->>P: INSERT session
+  A-->>B: { user, sessionToken }
+  B->>B: Set-Cookie HttpOnly session
+  B-->>W: { user } only
+  W->>W: auth store setUser
 
-  Note over U,P: Authenticated request
-  U->>W: Save article / bookmark / etc.
-  W->>B: POST /api/articles + Authorization Bearer
-  B->>A: Forward Authorization
-  A->>A: preHandler: getUserBySessionId
-  A->>P: SELECT session + user
-  A->>A: request.currentUser = user
-  A->>A: requireAuth() in controller
-  A-->>W: 201 / 200 response
-
-  Note over U,P: Logout
-  U->>W: Sign out
-  W->>B: POST /api/auth/logout + Bearer
-  B->>A: DELETE session row
-  W->>W: clear localStorage + auth store
+  U->>W: POST /api/articles
+  W->>M: Cookie + X-CSRF-Token
+  M->>M: validate CSRF + inject Authorization
+  M->>B: proxy
+  B->>A: Cookie + Authorization
+  A->>A: requireAuth()
 ```
 
 ### Endpoints (`/api/auth`)
 
-| Method | Path | Auth | Response |
-|--------|------|------|----------|
-| POST | `/register` | None | `{ user, sessionToken }` |
-| POST | `/login` | None | `{ user, sessionToken }` |
-| POST | `/logout` | Bearer (optional) | `204` — destroys session if token present |
-| GET | `/me` | Bearer | `{ user }` or `401` |
+| Method | Path | Auth | Browser response |
+|--------|------|------|------------------|
+| POST | `/register` | None | `{ user }` + `Set-Cookie` session |
+| POST | `/login` | None | `{ user }` + `Set-Cookie` session |
+| POST | `/logout` | Session | `204` + clear session cookie |
+| GET | `/me` | Session | `{ user }` or `401` |
+
+Upstream Fastify still returns `sessionToken` in JSON; the BFF strips it from responses to the browser after setting the cookie.
 
 ---
 
@@ -110,109 +107,90 @@ sequenceDiagram
 ```mermaid
 flowchart LR
   REQ["Incoming request"]
-  HDR["getBearerSessionToken()<br/>Authorization header"]
+  HDR["getSessionIdFromRequest()<br/>Bearer or Cookie"]
   HOOK["auth plugin preHandler"]
   LOOKUP["getUserBySessionId()"]
   CUR["request.currentUser"]
   HND["Route controller"]
 
-  REQ --> HDR --> HOOK
-  HOOK --> LOOKUP --> CUR --> HND
-
-  HND --> RA["requireAuth()"]
-  HND --> RAdmin["requireAdmin()"]
-  HND --> OPT["Optional: currentUser?"]
-
-  RA -->|"null user"| E401["401 UNAUTHORIZED"]
-  RAdmin -->|"role !== admin"| E403["403 FORBIDDEN"]
+  REQ --> HDR --> HOOK --> LOOKUP --> CUR --> HND
 ```
 
-**Important (Fastify):** The auth plugin is wrapped with [`fastify-plugin`](https://github.com/fastify/fastify-plugin) so the `preHandler` runs for **all** route plugins registered on the app (`/api/articles`, `/api/engagement`, etc.). Without that wrapper, hooks stay inside an empty encapsulated plugin and `currentUser` is always `null` — every `requireAuth()` call returns **401** even with a valid Bearer token.
+**Fastify:** Auth plugin uses [`fastify-plugin`](https://github.com/fastify/fastify-plugin) so `preHandler` runs on all domain routes.
 
 ### Key files
 
 | Layer | File |
 |-------|------|
-| Token parsing | `apps/api/src/domains/auth/auth-token.ts` |
+| Cookie names / parse | `packages/shared/src/auth-cookies.ts` |
+| Session resolution | `apps/api/src/domains/auth/auth-token.ts` |
 | Session hook + guards | `apps/api/src/domains/auth/auth.plugin.ts` |
-| Auth HTTP handlers | `apps/api/src/domains/auth/controllers/auth.controller.ts` |
 | Session CRUD | `apps/api/src/domains/auth/services/auth.service.ts` |
-| Web token + fetch | `apps/web/src/lib/session-token.ts`, `apps/web/src/lib/api.ts` |
-| BFF proxy | `apps/web/src/app/api/[...path]/route.ts` |
-| Client bootstrap | `apps/web/src/lib/auth-client.ts`, `apps/web/src/components/auth-provider.tsx` |
+| CSRF + session inject + route guard | `apps/web/src/middleware.ts` |
+| Cookie Set/Clear on auth | `apps/web/src/app/api/[...path]/route.ts`, `session-cookie.ts` |
+| Client fetch | `apps/web/src/lib/api.ts`, `csrf-client.ts` |
+| RSC fetch | `apps/web/src/lib/server-api.ts` |
+| Security headers | `apps/web/next.config.ts` |
 
 ---
 
 ## Authorization (who can do what)
 
-Authentication answers **who** is calling; authorization answers **what** they may do.
+Authentication answers **who**; authorization answers **what** they may do.
 
-```mermaid
-flowchart TB
-  subgraph Guards["API guards"]
-    REQ_AUTH["requireAuth()<br/>any signed-in user"]
-    REQ_ADMIN["requireAdmin()<br/>user.role === 'admin'"]
-    OWNER["Service-level checks<br/>authorId, article.status"]
-  end
-
-  REQ_ADMIN --> REQ_AUTH
-  OWNER --> REQ_AUTH
-```
-
-### Route-level matrix (summary)
-
-| Area | Public read | Signed-in (`requireAuth`) | Admin (`requireAdmin`) |
-|------|-------------|---------------------------|-------------------------|
+| Area | Public read | Signed-in | Admin |
+|------|-------------|-----------|-------|
 | Auth register/login | Yes | — | — |
 | Auth `/me`, logout | — | Yes | — |
 | Articles list/get published | Yes | — | — |
-| Articles create/update/delete, `/mine` | — | Yes | Admin override where implemented |
-| Media upload signature | — | Yes | — |
-| Engagement like/bookmark/follow/comments | — | Yes | — |
-| Moderation reports | — | Yes (create) | List/resolve reports |
-| Users profile update | — | Yes (self) | Suspend users |
+| Articles create/update/delete | — | Yes | Where implemented |
+| Engagement, comments, media signature | — | Yes | — |
+| Moderation | — | Create report | Resolve |
 
-Draft articles are visible to the **author** (and admins where coded); published articles are public.
+Draft articles: **author** only (404 to others). Published: public.
 
 ### Web app behavior
 
-- **No global route middleware** — pages like `/write` are reachable without signing in.
-- **Nav state** comes from Zustand (`auth-store`) hydrated by login/register responses and `syncAuthFromSession()` → `GET /api/auth/me`.
-- **Protected actions** (save article, bookmarks, likes, image upload signature) call the API, which enforces `requireAuth`.
-- On `401` with code `UNAUTHORIZED`, `apiFetch` clears the token and user in the store.
+- **Middleware** redirects unsigned users from `/write` and `/bookmarks` to `/login?next=…`.
+- Nav state: Zustand + `syncAuthFromSession()` → `GET /api/auth/me`.
+- Mutations require valid session **and** CSRF header (except login/register).
+- `401` clears client auth store; BFF clears session cookie when upstream returns `401`.
 
 ---
 
-## Troubleshooting “Unauthorized” when saving or publishing
+## Troubleshooting
 
-1. **Not signed in** — `/write` does not redirect to login. Use **Sign in**, then try again. Confirm `civblogs_session_token` exists in DevTools → Application → Local Storage.
-2. **Missing or expired session** — Token present but no matching row or past `expiresAt` in `sessions`. Sign in again.
-3. **Bearer not applied on the API** — Auth plugin must be registered with `fastify-plugin` (see above). Restart the API after auth changes.
-4. **Wrong API origin** — BFF uses `API_URL` / `NEXT_PUBLIC_API_URL` (default `http://localhost:4000`). Mismatch sends requests to an API without your session data.
-5. **Stale nav after failed `/me`** — If `/me` fails, the store clears the user; if you still see “Saved” from an old tab, refresh and sign in again.
-
-Quick check from the browser console (while signed in):
-
-```js
-localStorage.getItem("civblogs_session_token") // should be non-null
-```
-
-Then in Network, a `POST /api/articles` should include `Authorization: Bearer …`.
+1. **403 Invalid CSRF** — Reload the page so middleware sets `civblogs_csrf`, then retry. Mutations must use `apiFetch` (adds `X-CSRF-Token`).
+2. **401 after sign-in** — Check BFF `API_URL` and API health; confirm `Set-Cookie` on login in Network tab (Application → Cookies → `civblogs_session`, HttpOnly).
+3. **401 on save** — Session expired or revoked; sign in again.
+4. **API `currentUser` always null** — Auth plugin must use `fastify-plugin`; restart API after auth changes.
 
 ---
 
-## Security notes (dev vs production)
+## Security notes
 
-| Topic | Current dev-oriented choice |
-|-------|-----------------------------|
-| Token storage | `localStorage` — accessible to JS (XSS risk). Simpler for local/LAN dev. |
-| Transport | Use HTTPS in production. |
-| CORS | Browser calls same-origin BFF; direct API calls from other origins need allowed `WEB_ORIGIN`. |
-| Future hardening | Consider HttpOnly cookies, refresh tokens, or a dedicated auth service (see ADR 002). |
+| Topic | Implementation |
+|-------|----------------|
+| Session in JS | **Not stored** — HttpOnly cookie only |
+| CSRF | Double-submit + `SameSite=Lax` on session cookie |
+| XSS | CSP in `next.config.ts`; sanitize UGC on API |
+| Transport | HSTS in production via `next.config.ts` |
+| Direct API + stolen cookie | Still replayable until expiry — prefer HTTPS, short TTL, future session revocation UI |
+
+### Implementation status
+
+- [x] HttpOnly session cookie via BFF
+- [x] API accepts cookie or Bearer
+- [x] Middleware CSRF + Authorization inject + protected routes
+- [x] CSP + HSTS (prod)
+- [x] `serverApiFetch` for RSC
+- [ ] MFA / sign-out-all-devices
+- [ ] Tighter CSP (`unsafe-eval` removal if Next allows)
 
 ---
 
 ## Related docs
 
-- [ADR 002 — Authentication & sessions (original cookie decision)](../adr/002-authentication-sessions.md)
-- [ADR 006 — Postgres / Prisma core data](../adr/006-postgres-prisma-core-data.md)
+- [ADR 011 — HttpOnly session cookies](../adr/011-httpOnly-session-cookies.md)
+- [ADR 002 — Authentication & sessions](../adr/002-authentication-sessions.md)
+- [ADR 006 — Postgres / Prisma](../adr/006-postgres-prisma-core-data.md)

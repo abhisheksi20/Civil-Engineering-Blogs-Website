@@ -4,7 +4,6 @@ import { Bookmark, LogIn, LogOut, PenLine, User, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api";
-import { setSessionToken } from "@/lib/session-token";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
 
@@ -32,7 +31,6 @@ export function SiteNavMobilePanel({ onNavigate }: SiteNavMobilePanelProps) {
 
   async function logout() {
     await apiFetch("/api/auth/logout", { method: "POST" });
-    setSessionToken(null);
     setUser(null);
     onNavigate?.();
     router.push("/");
@@ -89,7 +87,6 @@ export function SiteNav() {
 
   async function logout() {
     await apiFetch("/api/auth/logout", { method: "POST" });
-    setSessionToken(null);
     setUser(null);
     router.push("/");
   }

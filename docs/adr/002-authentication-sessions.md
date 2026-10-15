@@ -2,9 +2,9 @@
 
 ## Status
 
-**Partially superseded.** Sessions and passwords match this ADR’s intent, but transport changed:
+**Partially superseded.** Sessions and passwords match this ADR’s intent; browser transport is now HttpOnly cookies ([ADR 011](./011-httpOnly-session-cookies.md)).
 
-- **Current:** Opaque session id as **Bearer token** (`Authorization` header); web stores token in `localStorage`; sessions in **PostgreSQL** (not MongoDB).
+- **Current:** Opaque session id in **HttpOnly cookie** (web) and/or **Bearer** (tests, server); sessions in **PostgreSQL** (not MongoDB).
 - **Canonical doc:** [Authentication & authorization](../architecture/authentication-authorization.md)
 
 The sections below record the **original** cookie + Mongo decision for history.
@@ -35,10 +35,9 @@ Choose an auth method and session strategy that is secure for browsers and leave
 ## Current implementation (2025+)
 
 - **MVP:** Email + password (unchanged)
-- **Sessions:** Same opaque `sessionId`, returned at login/register as `sessionToken`; client sends `Authorization: Bearer <sessionId>`
+- **Sessions:** Same opaque `sessionId`; BFF sets HttpOnly cookie; API accepts cookie or Bearer — see [ADR 011](./011-httpOnly-session-cookies.md)
 - **Store:** PostgreSQL `sessions` table via Prisma
 - **Passwords:** bcrypt (unchanged)
-- **Why Bearer:** Simpler cross-origin dev and BFF proxy; no cookie/CORS credential edge cases on split ports
 
 ## Consequences
 

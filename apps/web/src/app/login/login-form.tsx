@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
 import { syncAuthFromSession } from "@/lib/auth-client";
 import { ApiError, apiFetch } from "@/lib/api";
-import { setSessionToken } from "@/lib/session-token";
 import { useAuthStore, type AuthUser } from "@/stores/auth-store";
 
 export function LoginForm() {
@@ -25,17 +24,16 @@ export function LoginForm() {
     setError(null);
     const form = new FormData(e.currentTarget);
     try {
-      const data = await apiFetch<{ user: AuthUser; sessionToken: string }>("/api/auth/login", {
+      const data = await apiFetch<{ user: AuthUser }>("/api/auth/login", {
         method: "POST",
         body: JSON.stringify({
           email: form.get("email"),
           password: form.get("password"),
         }),
       });
-      if (!data.sessionToken || !data.user) {
+      if (!data.user) {
         throw new ApiError(502, "Invalid sign-in response from server");
       }
-      setSessionToken(data.sessionToken);
       setUser(data.user);
       setLoaded(true);
       const verified = await syncAuthFromSession();

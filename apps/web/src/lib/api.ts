@@ -1,6 +1,6 @@
-import { getSessionToken, setSessionToken } from "@/lib/session-token";
+import { CSRF_HEADER_NAME, getCsrfToken } from "@/lib/csrf-client";
 
-/** Direct API origin for server-side fetches (no auth token). */
+/** Direct API origin for server-side fetches (no auth cookie). */
 export const API_URL =
   process.env.API_URL ??
   process.env.INTERNAL_API_URL ??
@@ -24,6 +24,8 @@ export class ApiError extends Error {
   }
 }
 
+const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
 export async function apiFetch<T>(
   path: string,
   init: RequestInit = {},
@@ -33,15 +35,19 @@ export async function apiFetch<T>(
     headers.set("Content-Type", "application/json");
   }
 
-  const tokenAtRequest = getSessionToken();
-  if (tokenAtRequest && !headers.has("Authorization")) {
-    headers.set("Authorization", `Bearer ${tokenAtRequest}`);
+  const method = (init.method ?? "GET").toUpperCase();
+  if (typeof window !== "undefined" && MUTATING.has(method)) {
+    const csrf = getCsrfToken();
+    if (csrf && !headers.has(CSRF_HEADER_NAME)) {
+      headers.set(CSRF_HEADER_NAME, csrf);
+    }
   }
 
   const response = await fetch(`${apiBaseUrl()}${path}`, {
     ...init,
+    method,
     headers,
-    // Never cache authenticated BFF responses (same URL, different Bearer → stale 401).
+    credentials: typeof window === "undefined" ? init.credentials : "include",
     cache: init.cache ?? "no-store",
   });
 
@@ -56,11 +62,8 @@ export async function apiFetch<T>(
     if (
       typeof window !== "undefined" &&
       response.status === 401 &&
-      code === "UNAUTHORIZED" &&
-      tokenAtRequest &&
-      getSessionToken() === tokenAtRequest
+      code === "UNAUTHORIZED"
     ) {
-      setSessionToken(null);
       void import("@/stores/auth-store").then(({ useAuthStore }) => {
         useAuthStore.getState().setUser(null);
       });

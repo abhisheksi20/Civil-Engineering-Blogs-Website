@@ -50,7 +50,7 @@ pnpm dev
 - API: http://localhost:4000  
 - Health: http://localhost:4000/health  
 
-Auth in dev: session token in `localStorage` key `civblogs_session_token`; browser calls same-origin `/api/*` (Next proxies to the API).
+Auth: HttpOnly session cookie `civblogs_session` (set by Next BFF on login); browser calls same-origin `/api/*` with `credentials: include` (Next proxies to the API). See `docs/architecture/authentication-authorization.md`.
 
 ## Scripts (root)
 
