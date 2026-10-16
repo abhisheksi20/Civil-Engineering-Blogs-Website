@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 const password = "e2etestpass1";
+const apiURL = process.env.PLAYWRIGHT_API_URL ?? "http://localhost:4000";
 
 test.describe("auth and article draft flow", () => {
   test("register, save draft, profile drafts, continue writing", async ({ page }) => {
@@ -13,6 +14,15 @@ test.describe("auth and article draft flow", () => {
     await page.getByLabel("Display name").fill(displayName);
     await page.getByLabel("Email").fill(email);
     await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Send verification code" }).click();
+    await expect(page.getByLabel("Verification code")).toBeVisible();
+
+    const preview = await page.request.get(
+      `${apiURL}/api/auth/email-verifications/preview?email=${encodeURIComponent(email)}`,
+    );
+    expect(preview.ok()).toBeTruthy();
+    const { code } = (await preview.json()) as { code: string };
+    await page.getByLabel("Verification code").fill(code);
     await page.getByRole("button", { name: "Create account" }).click();
 
     await page.waitForURL("**/write", { timeout: 20_000 });

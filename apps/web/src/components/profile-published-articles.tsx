@@ -64,7 +64,7 @@ export function ProfilePublishedArticles({
   const list = isOwner ? (ownerItems ?? []) : serverItems;
 
   if (list.length === 0) {
-    return <p className="mt-3 text-neutral-500">No published articles yet.</p>;
+    return <p className="mt-3 text-ink-muted">No published articles yet.</p>;
   }
 
   return (

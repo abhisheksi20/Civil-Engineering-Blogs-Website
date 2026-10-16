@@ -1,7 +1,9 @@
 import {
+  FEED_WINDOW_DAYS,
   findInvalidArticleImageUrls,
   isCloudinaryDeliveryUrl,
   sanitizeTipTapDocument,
+  trendingScore,
   type ArticleListQuery,
   type CreateArticleInput,
   type MediaAsset,
@@ -55,6 +57,8 @@ const articleListSelect = {
   likeCount: true,
   commentCount: true,
   publishedAt: true,
+  seriesTitle: true,
+  seriesPart: true,
   createdAt: true,
   updatedAt: true,
 } satisfies Prisma.ArticleSelect;
@@ -98,6 +102,47 @@ function wordCountFromContent(content: TipTapDoc | Record<string, unknown>): num
   return text.split(/\s+/).filter(Boolean).length;
 }
 
+function seriesWrite(input: { seriesTitle?: string; seriesPart?: number }) {
+  if (input.seriesTitle === undefined && input.seriesPart === undefined) return null;
+  const title = (input.seriesTitle ?? "").trim();
+  if (!title) return { seriesTitle: "", seriesPart: null };
+  if (input.seriesPart == null) {
+    throw new AppError(400, "Add a part number for this series.", "VALIDATION_ERROR");
+  }
+  return { seriesTitle: title, seriesPart: input.seriesPart };
+}
+
+async function loadSeries(
+  article: { id: string; authorId: string; seriesTitle: string; seriesPart: number | null },
+  includeThisDraft: boolean,
+) {
+  const title = article.seriesTitle.trim();
+  if (!title || article.seriesPart == null) return null;
+  const rows = await prisma.article.findMany({
+    where: {
+      authorId: article.authorId,
+      seriesPart: { not: null },
+      seriesTitle: { equals: title, mode: "insensitive" },
+      OR: [{ status: "published" }, ...(includeThisDraft ? [{ id: article.id }] : [])],
+    },
+    orderBy: [{ seriesPart: "asc" }, { publishedAt: "asc" }],
+    select: { id: true, slug: true, title: true, seriesPart: true },
+  });
+  if (rows.length === 0) return null;
+  const total = Math.max(...rows.map((row) => row.seriesPart ?? 0));
+  return {
+    title,
+    part: article.seriesPart,
+    total,
+    parts: rows.map((row) => ({
+      slug: row.slug,
+      title: row.title,
+      part: row.seriesPart,
+      current: row.id === article.id,
+    })),
+  };
+}
+
 function serializeArticle(
   article: Article,
   bodyContent: unknown,
@@ -130,6 +175,8 @@ function serializeArticle(
     likeCount: article.likeCount,
     commentCount: article.commentCount,
     publishedAt: article.publishedAt,
+    seriesTitle: article.seriesTitle,
+    seriesPart: article.seriesPart,
     createdAt: article.createdAt,
     updatedAt: article.updatedAt,
   };
@@ -156,6 +203,7 @@ export async function createArticle(authorId: string, input: CreateArticleInput)
         status,
         wordCount: wordCountFromContent(safeContent),
         publishedAt: status === "published" ? new Date() : null,
+        ...(seriesWrite(input) ?? {}),
       },
     });
     await tx.articleContent.create({
@@ -191,6 +239,11 @@ export async function updateArticle(
   if (input.coverImage !== undefined) {
     data.coverImage =
       input.coverImage === null ? Prisma.JsonNull : (input.coverImage as Prisma.InputJsonValue);
+  }
+  const series = seriesWrite(input);
+  if (series) {
+    data.seriesTitle = series.seriesTitle;
+    data.seriesPart = series.seriesPart;
   }
 
   if (input.status !== undefined) {
@@ -267,17 +320,21 @@ export async function getArticleBySlug(slug: string, viewerId?: string) {
   });
 
   const { body, ...meta } = article;
-  const serialized = serializeArticle(
-    meta,
-    body?.content ?? { type: "doc", content: [] },
-    author,
-  );
+  const series = await loadSeries(article, Boolean(isOwner));
+  const serialized = {
+    ...serializeArticle(
+      meta,
+      body?.content ?? { type: "doc", content: [] },
+      author,
+    ),
+    series,
+  };
 
   if (!viewerId) {
     return serialized;
   }
 
-  const [likeRow, bookmarkRow, followRow] = await Promise.all([
+  const [likeRow, bookmarkRow, followRow, historyRow] = await Promise.all([
     prisma.like.findUnique({
       where: { articleId_userId: { articleId: article.id, userId: viewerId } },
     }),
@@ -291,6 +348,10 @@ export async function getArticleBySlug(slug: string, viewerId?: string) {
           },
         })
       : Promise.resolve(null),
+    prisma.articleReadHistory.findUnique({
+      where: { userId_articleId: { userId: viewerId, articleId: article.id } },
+      select: { progress: true },
+    }),
   ]);
 
   return {
@@ -298,7 +359,62 @@ export async function getArticleBySlug(slug: string, viewerId?: string) {
     viewerHasLiked: Boolean(likeRow),
     viewerHasBookmarked: Boolean(bookmarkRow),
     viewerFollowsAuthor: viewerId !== article.authorId ? Boolean(followRow) : false,
+    viewerProgress: historyRow?.progress ?? null,
   };
+}
+
+type ListedArticle = Prisma.ArticleGetPayload<{ select: typeof articleListSelect }>;
+
+function mapListedArticles(
+  items: ListedArticle[],
+  authorMap: Map<string, { id: string; displayName: string; slug: string; avatar: unknown }>,
+) {
+  return items.map((article) => {
+    const author = authorMap.get(article.authorId);
+    return {
+      id: article.id,
+      authorId: article.authorId,
+      author: author
+        ? {
+            displayName: author.displayName,
+            slug: author.slug,
+            avatar: author.avatar ?? null,
+          }
+        : undefined,
+      title: article.title,
+      subtitle: article.subtitle,
+      slug: article.slug,
+      domains: article.domains,
+      tags: article.tags,
+      contentType: article.contentType,
+      coverImage: article.coverImage ?? null,
+      status: article.status,
+      wordCount: article.wordCount,
+      viewCount: article.viewCount,
+      likeCount: article.likeCount,
+      commentCount: article.commentCount,
+      publishedAt: article.publishedAt,
+      seriesTitle: article.seriesTitle,
+      seriesPart: article.seriesPart,
+      createdAt: article.createdAt,
+      updatedAt: article.updatedAt,
+    };
+  });
+}
+
+async function authorsFor(items: { authorId: string }[]) {
+  const authorIds = [...new Set(items.map((a) => a.authorId))];
+  const authors = await prisma.user.findMany({
+    where: { id: { in: authorIds } },
+    select: { id: true, displayName: true, slug: true, avatar: true },
+  });
+  return new Map(authors.map((a) => [a.id, a]));
+}
+
+function feedWindowStart(now = new Date()): Date {
+  const since = new Date(now);
+  since.setUTCDate(since.getUTCDate() - FEED_WINDOW_DAYS);
+  return since;
 }
 
 export async function listArticles(query: ArticleListQuery, viewerId?: string) {
@@ -325,7 +441,75 @@ export async function listArticles(query: ArticleListQuery, viewerId?: string) {
     ];
   }
 
+  const publicSort = query.authorId ? undefined : query.sort;
+  if (publicSort === "following") {
+    if (!viewerId) {
+      throw new AppError(401, "Sign in to see stories from people you follow", "UNAUTHORIZED");
+    }
+    const follows = await prisma.follow.findMany({
+      where: { followerId: viewerId },
+      select: { followingId: true },
+    });
+    where.authorId = { in: follows.map((row) => row.followingId) };
+    where.status = "published";
+  }
+  if (publicSort === "latest" || publicSort === "trending") {
+    where.publishedAt = { gte: feedWindowStart() };
+  }
+  if (publicSort === "trending") {
+    const engagement = {
+      OR: [
+        { likeCount: { gt: 0 } },
+        { commentCount: { gt: 0 } },
+        { viewCount: { gt: 0 } },
+      ],
+    };
+    where.AND = [...(Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : []), engagement];
+  }
+
   const skip = (query.page - 1) * query.limit;
+
+  if (publicSort === "trending") {
+    const ranked = await prisma.article.findMany({
+      where,
+      select: {
+        id: true,
+        likeCount: true,
+        commentCount: true,
+        viewCount: true,
+        publishedAt: true,
+      },
+    });
+    ranked.sort((a, b) => {
+      const byScore = trendingScore(b) - trendingScore(a);
+      if (byScore !== 0) return byScore;
+      return (b.publishedAt?.getTime() ?? 0) - (a.publishedAt?.getTime() ?? 0);
+    });
+    const pageIds = ranked.slice(skip, skip + query.limit).map((row) => row.id);
+    const items =
+      pageIds.length === 0
+        ? []
+        : await prisma.article.findMany({
+            where: { id: { in: pageIds } },
+            select: articleListSelect,
+          });
+    const byId = new Map(items.map((item) => [item.id, item]));
+    const ordered = pageIds.flatMap((id) => {
+      const item = byId.get(id);
+      return item ? [item] : [];
+    });
+    const authorMap = await authorsFor(ordered);
+    return {
+      items: mapListedArticles(ordered, authorMap),
+      meta: {
+        page: query.page,
+        limit: query.limit,
+        total: ranked.length,
+        totalPages: Math.max(1, Math.ceil(ranked.length / query.limit)),
+      },
+    };
+  }
+
   const [items, total] = await Promise.all([
     prisma.article.findMany({
       where,
@@ -337,43 +521,10 @@ export async function listArticles(query: ArticleListQuery, viewerId?: string) {
     prisma.article.count({ where }),
   ]);
 
-  const authorIds = [...new Set(items.map((a) => a.authorId))];
-  const authors = await prisma.user.findMany({
-    where: { id: { in: authorIds } },
-    select: { id: true, displayName: true, slug: true, avatar: true },
-  });
-  const authorMap = new Map(authors.map((a) => [a.id, a]));
+  const authorMap = await authorsFor(items);
 
   return {
-    items: items.map((article) => {
-      const author = authorMap.get(article.authorId);
-      return {
-        id: article.id,
-        authorId: article.authorId,
-        author: author
-          ? {
-              displayName: author.displayName,
-              slug: author.slug,
-              avatar: author.avatar ?? null,
-            }
-          : undefined,
-        title: article.title,
-        subtitle: article.subtitle,
-        slug: article.slug,
-        domains: article.domains,
-        tags: article.tags,
-        contentType: article.contentType,
-        coverImage: article.coverImage ?? null,
-        status: article.status,
-        wordCount: article.wordCount,
-        viewCount: article.viewCount,
-        likeCount: article.likeCount,
-        commentCount: article.commentCount,
-        publishedAt: article.publishedAt,
-        createdAt: article.createdAt,
-        updatedAt: article.updatedAt,
-      };
-    }),
+    items: mapListedArticles(items, authorMap),
     meta: {
       page: query.page,
       limit: query.limit,

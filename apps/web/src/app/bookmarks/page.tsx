@@ -21,7 +21,7 @@ function BookmarksListSkeleton() {
   return (
     <div className="mt-6 space-y-6" aria-busy="true" aria-label="Loading bookmarks">
       {Array.from({ length: 4 }, (_, i) => (
-        <div key={i} className="border-b border-neutral-200 pb-4">
+        <div key={i} className="border-b border-line pb-4">
           <Skeleton className="h-7 w-full max-w-md" />
           <Skeleton className="mt-2 h-4 w-2/3 max-w-sm" />
         </div>
@@ -80,7 +80,7 @@ export default function BookmarksPage() {
   if (!user) {
     return (
       <p>
-        <Link href="/login" className="text-neutral-900 underline">
+        <Link href="/login" className="text-ink underline">
           Sign in
         </Link>{" "}
         to view saved articles.
@@ -96,7 +96,7 @@ export default function BookmarksPage() {
       transition={{ duration: 0.25, ease: motionEase }}
     >
       <h1 className="flex items-center gap-2 font-serif text-3xl">
-        <Bookmark className="size-7 shrink-0 text-neutral-800" aria-hidden />
+        <Bookmark className="size-7 shrink-0 text-ink" aria-hidden />
         Saved articles
       </h1>
       <div className="mt-6">
@@ -109,7 +109,7 @@ export default function BookmarksPage() {
             variant="error"
           />
         ) : bookmarks.length === 0 ? (
-          <p className="text-neutral-500">No bookmarks yet.</p>
+          <p className="text-ink-muted">No bookmarks yet.</p>
         ) : (
           <m.div initial="initial" animate="animate" variants={listStagger} className="space-y-4">
             {bookmarks.map((b) => (
@@ -117,12 +117,12 @@ export default function BookmarksPage() {
                 key={b.id}
                 variants={listItem}
                 transition={{ duration: 0.22, ease: motionEase }}
-                className="border-b border-neutral-200 py-3"
+                className="border-b border-line py-3"
               >
-                <Link href={`/articles/${b.slug}`} className="font-serif text-xl hover:text-neutral-900">
+                <Link href={`/articles/${b.slug}`} className="font-serif text-xl hover:text-ink">
                   {b.title}
                 </Link>
-                {b.subtitle ? <p className="text-sm text-neutral-500">{b.subtitle}</p> : null}
+                {b.subtitle ? <p className="text-sm text-ink-muted">{b.subtitle}</p> : null}
               </m.div>
             ))}
           </m.div>

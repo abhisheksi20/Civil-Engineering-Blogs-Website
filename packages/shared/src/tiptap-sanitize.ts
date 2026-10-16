@@ -1,3 +1,4 @@
+import { normalizeCalloutKind } from "./callout.js";
 import type { TipTapDoc } from "./schemas.js";
 import { isSafeHref } from "./safe-url.js";
 
@@ -26,6 +27,10 @@ function sanitizeNode(node: JsonNode): JsonNode {
     if (!isSafeHref(src)) {
       next.attrs = { ...node.attrs, src: "" };
     }
+  }
+
+  if (node.type === "callout") {
+    next.attrs = { kind: normalizeCalloutKind(node.attrs?.kind) };
   }
 
   if (Array.isArray(node.content)) {

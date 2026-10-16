@@ -3,7 +3,9 @@
 import type { TipTapDoc } from "@civblogs/shared";
 import Link from "next/link";
 import {
+  BookOpen,
   Bookmark,
+  Clock,
   Eye,
   FileText,
   Flag,
@@ -15,13 +17,18 @@ import {
 } from "lucide-react";
 import { m } from "motion/react";
 import { useParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { TipTapRenderer } from "@/components/article-editor";
+import { FigureLightbox } from "@/components/figure-lightbox";
+import { HeadingAnchors } from "@/components/heading-anchors";
+import { ReadingMode } from "@/components/reading-mode";
+import { SeriesNav, type ArticleSeries } from "@/components/series-nav";
 import { ArticlePageSkeleton } from "@/components/skeletons/article-page-skeleton";
 import { Button } from "@/components/ui/button";
 import { AlertBanner } from "@/components/ui/alert-banner";
 import { ApiError, apiFetch } from "@/lib/api";
 import { fadeUp, motionEase } from "@/lib/motion-presets";
+import { canResume, readingSessionOpen, readingTimeLabel, setReadingSession } from "@/lib/reading";
 import { notifyFromError, notifySuccess } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
@@ -45,6 +52,8 @@ type Article = {
   viewerHasLiked?: boolean;
   viewerHasBookmarked?: boolean;
   viewerFollowsAuthor?: boolean;
+  viewerProgress?: number | null;
+  series?: ArticleSeries | null;
 };
 
 type LikeResponse = {
@@ -67,7 +76,7 @@ type FollowResponse = {
 };
 
 const engagedChipClass = cn(
-  "bg-neutral-900 text-white hover:bg-neutral-800 hover:text-white",
+  "bg-primary text-primary-foreground hover:bg-primary-hover hover:text-primary-foreground",
 );
 
 const iconSm = "size-3.5 shrink-0";
@@ -97,7 +106,7 @@ function groupCommentsByRoot(comments: Comment[]) {
 
 function CommentAuthorLine({ author }: { author?: Comment["author"] }) {
   return (
-    <p className="text-sm font-medium text-neutral-900">
+    <p className="text-sm font-medium text-ink">
       {author ? (
         <Link href={`/u/${author.slug}`} className="hover:underline">
           {author.displayName}
@@ -127,6 +136,13 @@ export default function ArticlePage() {
     null | "like" | "bookmark" | "follow"
   >(null);
   const [commentPosting, setCommentPosting] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [pageProgress, setPageProgress] = useState(0);
+  const [resumed, setResumed] = useState(false);
+  const articleBodyRef = useRef<HTMLDivElement>(null);
+  const restoredRef = useRef(false);
+  const allowSaveRef = useRef(false);
+  const saveTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!params.slug) return;
@@ -177,6 +193,115 @@ export default function ArticlePage() {
       cancelled = true;
     };
   }, [params.slug]);
+
+  useEffect(() => {
+    if (!article) return;
+    setReading(readingSessionOpen());
+  }, [article]);
+
+  useEffect(() => {
+    restoredRef.current = false;
+    allowSaveRef.current = false;
+    setResumed(false);
+  }, [params.slug]);
+
+  useEffect(() => {
+    if (!article || restoredRef.current) return;
+    let stopped = false;
+    const saved = article.viewerProgress ?? null;
+    const hash = window.location.hash.slice(1);
+
+    function finish(didResume: boolean) {
+      if (stopped) return;
+      restoredRef.current = true;
+      allowSaveRef.current = true;
+      if (didResume) setResumed(true);
+    }
+
+    function attempt() {
+      if (hash) {
+        const target = document.getElementById(decodeURIComponent(hash));
+        if (!target) return false;
+        target.scrollIntoView({ block: "start" });
+        finish(false);
+        return true;
+      }
+      if (!canResume(saved)) {
+        finish(false);
+        return true;
+      }
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      if (max < 48) return false;
+      window.scrollTo({ top: max * saved });
+      finish(true);
+      return true;
+    }
+
+    if (!attempt()) {
+      const observer = new ResizeObserver(() => {
+        if (attempt()) observer.disconnect();
+      });
+      observer.observe(document.body);
+      const timer = window.setTimeout(() => {
+        finish(false);
+        observer.disconnect();
+      }, 2500);
+      return () => {
+        stopped = true;
+        observer.disconnect();
+        window.clearTimeout(timer);
+      };
+    }
+    return () => {
+      stopped = true;
+    };
+  }, [article]);
+
+  useEffect(() => {
+    if (!article || reading) return;
+    function readProgress() {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      if (max < 48) return null;
+      return window.scrollY / max;
+    }
+    function onScroll() {
+      const value = readProgress();
+      if (value == null) return;
+      setPageProgress(value);
+      if (allowSaveRef.current) rememberProgress(value);
+    }
+    const initial = readProgress();
+    if (initial != null) setPageProgress(initial);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [article, reading, user]);
+
+  function openReading() {
+    setReadingSession(true);
+    setReading(true);
+  }
+
+  function closeReading(toComments: boolean) {
+    setReadingSession(false);
+    setReading(false);
+    if (!toComments) return;
+    requestAnimationFrame(() => {
+      document.getElementById("comments")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
+
+  function rememberProgress(progress: number) {
+    if (!user || !article || article.status !== "published") return;
+    if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = window.setTimeout(() => {
+      void apiFetch(`/api/articles/${article.id}/reading-progress`, {
+        method: "PATCH",
+        body: JSON.stringify({ progress: Math.min(1, Math.max(0, progress)) }),
+      }).catch(() => {
+        /* progress is best-effort */
+      });
+    }, 800);
+  }
 
   async function toggleLike() {
     if (!article || !user || engagingAction) return;
@@ -319,7 +444,7 @@ export default function ArticlePage() {
       <div className="py-8">
         <AlertBanner title="Article unavailable" message={loadError} variant="error" />
         <p className="mt-6 text-sm">
-          <Link href="/" className="text-neutral-900 underline">
+          <Link href="/" className="text-ink underline">
             Back to home
           </Link>
         </p>
@@ -334,23 +459,33 @@ export default function ArticlePage() {
   const canEngage = Boolean(user) && !isOwner && isPublished;
   const canComment = Boolean(user) && isPublished;
 
+  const timeLabel = readingTimeLabel(article.wordCount);
+
   return (
     <m.article
       initial={fadeUp.initial}
       animate={fadeUp.animate}
       transition={{ duration: 0.25, ease: motionEase }}
     >
-      <p className="text-xs uppercase tracking-wide text-neutral-500">
+      {reading ? null : (
+        <div className="pointer-events-none fixed inset-x-0 top-0 z-[45] h-1 bg-progress-track" aria-hidden>
+          <div className="h-full bg-progress" style={{ width: `${Math.round(pageProgress * 100)}%` }} />
+        </div>
+      )}
+      <p className="text-xs uppercase tracking-wide text-ink-muted">
         {article.contentType.replace("_", " ")} · {article.status}
       </p>
-      <h1 className="mt-2 font-serif text-4xl leading-tight text-neutral-900">{article.title}</h1>
+      <h1 className="mt-2 font-serif text-4xl leading-tight text-ink">{article.title}</h1>
       {article.subtitle ? (
-        <p className="mt-3 text-xl text-neutral-500">{article.subtitle}</p>
+        <p className="mt-3 text-xl text-ink-muted">{article.subtitle}</p>
+      ) : null}
+      {resumed ? (
+        <p className="mt-3 text-sm text-ink-muted">Picked up where you left off.</p>
       ) : null}
 
-      <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-neutral-500">
+      <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-ink-muted">
         {article.author ? (
-          <Link href={`/u/${article.author.slug}`} className="font-medium text-neutral-900 hover:underline">
+          <Link href={`/u/${article.author.slug}`} className="font-medium text-ink hover:underline">
             {article.author.displayName}
           </Link>
         ) : null}
@@ -358,6 +493,12 @@ export default function ArticlePage() {
           <FileText className={iconSm} aria-hidden />
           {article.wordCount} words
         </span>
+        {timeLabel ? (
+          <span className="inline-flex items-center gap-1">
+            <Clock className={iconSm} aria-hidden />
+            {timeLabel}
+          </span>
+        ) : null}
         <span className="inline-flex items-center gap-1">
           <Eye className={iconSm} aria-hidden />
           {article.viewCount} views
@@ -369,9 +510,9 @@ export default function ArticlePage() {
       </div>
 
       {isOwner && article.status === "draft" && user ? (
-        <p className="mt-4 text-sm text-neutral-600">
+        <p className="mt-4 text-sm text-ink-muted">
           You are viewing your draft. Edit it from{" "}
-          <Link href={`/u/${user.slug}`} className="text-neutral-900 underline">
+          <Link href={`/u/${user.slug}`} className="text-ink underline">
             your profile
           </Link>
           .
@@ -379,6 +520,10 @@ export default function ArticlePage() {
       ) : null}
 
       <div className="mt-4 flex flex-wrap gap-2">
+        <Button type="button" size="sm" variant="outline" onClick={openReading}>
+          <BookOpen className={iconSm} aria-hidden />
+          Read
+        </Button>
         {canEngage ? (
           <>
             <Button
@@ -441,7 +586,7 @@ export default function ArticlePage() {
         ) : !user && isPublished ? (
           <Link
             href="/login"
-            className="inline-flex items-center gap-1.5 text-sm text-neutral-900 underline"
+            className="inline-flex items-center gap-1.5 text-sm text-ink underline"
           >
             <LogIn className={iconSm} aria-hidden />
             Sign in to engage
@@ -449,13 +594,17 @@ export default function ArticlePage() {
         ) : null}
       </div>
 
-      <div className="mt-8">
-        <TipTapRenderer content={article.content} />
-      </div>
+      <FigureLightbox className="mt-8">
+        <div ref={articleBodyRef}>
+          <TipTapRenderer content={article.content} />
+          <HeadingAnchors rootRef={articleBodyRef} active={!reading} />
+        </div>
+        {article.series ? <SeriesNav series={article.series} /> : null}
+      </FigureLightbox>
 
       {isPublished ? (
-        <section className="mt-12 border-t border-neutral-200 pt-6">
-          <h2 className="font-serif text-2xl text-neutral-900">Comments</h2>
+        <section id="comments" className="mt-12 scroll-mt-24 border-t border-line pt-6">
+          <h2 className="font-serif text-2xl text-ink">Comments</h2>
           {commentsError ? (
             <AlertBanner
               className="mt-4"
@@ -466,14 +615,14 @@ export default function ArticlePage() {
           ) : null}
           <div className="mt-4 space-y-4">
             {comments.length === 0 && !commentsError ? (
-              <p className="text-sm text-neutral-500">No comments yet.</p>
+              <p className="text-sm text-ink-muted">No comments yet.</p>
             ) : null}
             {roots.map((root) => {
               const replies = repliesByParent.get(root.id) ?? [];
               return (
-                <div key={root.id} className="border-b border-neutral-200 py-3">
+                <div key={root.id} className="border-b border-line py-3">
                   <CommentAuthorLine author={root.author} />
-                  <p className="mt-1 text-sm text-neutral-700">{root.body}</p>
+                  <p className="mt-1 text-sm text-ink-soft">{root.body}</p>
                   {canComment ? (
                     <div className="mt-2">
                       {replyingToId === root.id ? (
@@ -481,7 +630,7 @@ export default function ArticlePage() {
                           <textarea
                             value={replyBody}
                             onChange={(e) => setReplyBody(e.target.value)}
-                            className="min-h-20 w-full rounded-md border border-neutral-200 bg-white p-3 text-sm"
+                            className="min-h-20 w-full rounded-md border border-line bg-bg p-3 text-sm text-ink"
                             placeholder="Write a reply…"
                             autoFocus
                           />
@@ -517,7 +666,7 @@ export default function ArticlePage() {
                           type="button"
                           size="sm"
                           variant="ghost"
-                          className="text-neutral-600 hover:bg-neutral-900 hover:text-white"
+                          className="text-ink-muted hover:bg-primary hover:text-primary-foreground"
                           onClick={() => {
                             setReplyingToId(root.id);
                             setReplyBody("");
@@ -525,18 +674,18 @@ export default function ArticlePage() {
                         >
                           Reply
                           {root.replyCount > 0 ? (
-                            <span className="text-neutral-500"> ({root.replyCount})</span>
+                            <span className="opacity-80"> ({root.replyCount})</span>
                           ) : null}
                         </Button>
                       )}
                     </div>
                   ) : null}
                   {replies.length > 0 ? (
-                    <ul className="mt-3 space-y-3 border-l-2 border-neutral-100 pl-4">
+                    <ul className="mt-3 space-y-3 border-l-2 border-line pl-4">
                       {replies.map((reply) => (
                         <li key={reply.id}>
                           <CommentAuthorLine author={reply.author} />
-                          <p className="mt-1 text-sm text-neutral-700">{reply.body}</p>
+                          <p className="mt-1 text-sm text-ink-soft">{reply.body}</p>
                         </li>
                       ))}
                     </ul>
@@ -550,7 +699,7 @@ export default function ArticlePage() {
               <textarea
                 value={commentBody}
                 onChange={(e) => setCommentBody(e.target.value)}
-                className="min-h-24 w-full rounded-md border border-neutral-200 bg-white p-3"
+                className="min-h-24 w-full rounded-md border border-line bg-bg p-3 text-ink"
                 placeholder={isOwner ? "Reply or add a note for readers…" : "Add a comment"}
               />
               <Button
@@ -566,8 +715,8 @@ export default function ArticlePage() {
               </Button>
             </div>
           ) : !user ? (
-            <p className="mt-4 text-sm text-neutral-500">
-              <Link href="/login" className="text-neutral-900 underline">
+            <p className="mt-4 text-sm text-ink-muted">
+              <Link href="/login" className="text-ink underline">
                 Sign in
               </Link>{" "}
               to comment.
@@ -575,6 +724,22 @@ export default function ArticlePage() {
           ) : null}
         </section>
       ) : null}
+      <ReadingMode
+        open={reading}
+        title={article.title}
+        subtitle={article.subtitle}
+        slug={article.slug}
+        wordCount={article.wordCount}
+        domains={article.domains}
+        content={article.content}
+        author={article.author}
+        series={article.series}
+        showComments={isPublished}
+        initialProgress={article.viewerProgress}
+        onProgress={rememberProgress}
+        onClose={() => closeReading(false)}
+        onShowComments={() => closeReading(true)}
+      />
     </m.article>
   );
 }

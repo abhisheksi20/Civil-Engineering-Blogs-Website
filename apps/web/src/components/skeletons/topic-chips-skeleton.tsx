@@ -5,7 +5,7 @@ export function TopicChipsSkeleton() {
   return (
     <div
       className={cn(
-        "-mx-4 flex gap-2 overflow-x-hidden border-b border-neutral-200 px-4 pb-4",
+        "-mx-4 flex gap-2 overflow-x-hidden border-b border-line px-4 pb-4",
       )}
       aria-hidden
     >

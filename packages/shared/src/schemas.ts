@@ -1,9 +1,43 @@
-import { z } from "zod";
+import { z, type RefinementCtx } from "zod";
+import {
+  AUTH_DISPLAY_NAME_MAX_LENGTH,
+  AUTH_DISPLAY_NAME_MIN_LENGTH,
+  AUTH_EMAIL_CODE_LENGTH,
+  AUTH_EMAIL_MAX_LENGTH,
+  AUTH_PASSWORD_MAX_LENGTH,
+  AUTH_PASSWORD_MIN_LENGTH,
+} from "./auth-limits.js";
 import {
   articleStatusSchema,
   civilDomainSchema,
   contentTypeSchema,
 } from "./enums.js";
+
+const authEmailSchema = z
+  .string()
+  .trim()
+  .min(1, "Email is required")
+  .max(AUTH_EMAIL_MAX_LENGTH, `Email must be at most ${AUTH_EMAIL_MAX_LENGTH} characters`)
+  .email("Enter a valid email address");
+
+const authPasswordLoginSchema = z
+  .string()
+  .min(1, "Password is required")
+  .max(
+    AUTH_PASSWORD_MAX_LENGTH,
+    `Password must be at most ${AUTH_PASSWORD_MAX_LENGTH} characters`,
+  );
+
+const authPasswordRegisterSchema = z
+  .string()
+  .min(
+    AUTH_PASSWORD_MIN_LENGTH,
+    `Password must be at least ${AUTH_PASSWORD_MIN_LENGTH} characters`,
+  )
+  .max(
+    AUTH_PASSWORD_MAX_LENGTH,
+    `Password must be at most ${AUTH_PASSWORD_MAX_LENGTH} characters`,
+  );
 
 export const tipTapDocSchema = z
   .object({
@@ -23,17 +57,53 @@ export const mediaAssetSchema = z.object({
 
 export type MediaAsset = z.infer<typeof mediaAssetSchema>;
 
-export const registerSchema = z.object({
-  email: z.string().email().max(254),
-  password: z.string().min(8).max(128),
-  displayName: z.string().trim().min(2).max(80),
+const authDisplayNameSchema = z
+  .string()
+  .trim()
+  .min(
+    AUTH_DISPLAY_NAME_MIN_LENGTH,
+    `Display name must be at least ${AUTH_DISPLAY_NAME_MIN_LENGTH} characters`,
+  )
+  .max(
+    AUTH_DISPLAY_NAME_MAX_LENGTH,
+    `Display name must be at most ${AUTH_DISPLAY_NAME_MAX_LENGTH} characters`,
+  );
+
+const authEmailCodeSchema = z
+  .string()
+  .trim()
+  .regex(
+    new RegExp(`^\\d{${AUTH_EMAIL_CODE_LENGTH}}$`),
+    `Enter the ${AUTH_EMAIL_CODE_LENGTH}-digit code from your email`,
+  );
+
+export const registerDetailsSchema = z.object({
+  email: authEmailSchema,
+  password: authPasswordRegisterSchema,
+  displayName: authDisplayNameSchema,
+});
+
+export type RegisterDetailsInput = z.infer<typeof registerDetailsSchema>;
+
+export const emailVerificationRequestSchema = z.object({
+  email: authEmailSchema,
+});
+
+export type EmailVerificationRequestInput = z.infer<typeof emailVerificationRequestSchema>;
+
+export const emailVerificationPreviewQuerySchema = z.object({
+  email: authEmailSchema,
+});
+
+export const registerSchema = registerDetailsSchema.extend({
+  code: authEmailCodeSchema,
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 
 export const loginSchema = z.object({
-  email: z.string().email().max(254),
-  password: z.string().min(1).max(128),
+  email: authEmailSchema,
+  password: authPasswordLoginSchema,
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;
@@ -47,7 +117,11 @@ export const updateProfileSchema = z.object({
 
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 
-export const createArticleSchema = z.object({
+export const SERIES_TITLE_MAX_LENGTH = 120;
+export const SERIES_PART_MIN = 1;
+export const SERIES_PART_MAX = 99;
+
+const articleWriteSchema = z.object({
   title: z.string().trim().min(3).max(200),
   subtitle: z.string().trim().max(300).optional(),
   content: tipTapDocSchema,
@@ -56,15 +130,58 @@ export const createArticleSchema = z.object({
   contentType: contentTypeSchema.default("article"),
   coverImage: mediaAssetSchema.optional(),
   status: z.enum(["draft", "published"]).default("draft"),
+  seriesTitle: z.string().trim().max(SERIES_TITLE_MAX_LENGTH).optional(),
+  seriesPart: z.number().int().min(SERIES_PART_MIN).max(SERIES_PART_MAX).optional(),
 });
+
+function refineSeries(
+  value: { seriesTitle?: string; seriesPart?: number },
+  ctx: RefinementCtx,
+) {
+  const title = value.seriesTitle?.trim() ?? "";
+  if (title && value.seriesPart == null) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Add a part number for this series.",
+      path: ["seriesPart"],
+    });
+  }
+  if (!title && value.seriesPart != null) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Add a series title for this part.",
+      path: ["seriesTitle"],
+    });
+  }
+}
+
+export const createArticleSchema = articleWriteSchema.superRefine(refineSeries);
 
 export type CreateArticleInput = z.infer<typeof createArticleSchema>;
 
-export const updateArticleSchema = createArticleSchema.partial().extend({
-  status: z.enum(["draft", "published"]).optional(),
-});
+export const updateArticleSchema = articleWriteSchema
+  .partial()
+  .extend({
+    status: z.enum(["draft", "published"]).optional(),
+  })
+  .superRefine(refineSeries);
 
 export type UpdateArticleInput = z.infer<typeof updateArticleSchema>;
+
+export const deleteAccountSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .min(1, "Email is required")
+    .max(AUTH_EMAIL_MAX_LENGTH, `Email must be at most ${AUTH_EMAIL_MAX_LENGTH} characters`)
+    .email("Enter a valid email"),
+});
+
+export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;
+
+export const articleFeedSortSchema = z.enum(["latest", "trending", "all", "following"]);
+
+export type ArticleFeedSort = z.infer<typeof articleFeedSortSchema>;
 
 export const articleListQuerySchema = z.object({
   q: z.string().trim().max(200).optional(),
@@ -73,6 +190,7 @@ export const articleListQuerySchema = z.object({
   contentType: contentTypeSchema.optional(),
   authorId: z.string().optional(),
   status: articleStatusSchema.optional(),
+  sort: articleFeedSortSchema.optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
@@ -124,3 +242,9 @@ export const readingHistoryQuerySchema = z.object({
 });
 
 export type ReadingHistoryQuery = z.infer<typeof readingHistoryQuerySchema>;
+
+export const readingProgressSchema = z.object({
+  progress: z.number().min(0).max(1),
+});
+
+export type ReadingProgressInput = z.infer<typeof readingProgressSchema>;

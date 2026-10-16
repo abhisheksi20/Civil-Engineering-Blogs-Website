@@ -1,8 +1,10 @@
 "use client";
 
 import { LazyMotion, MotionConfig, domAnimation } from "motion/react";
+import { useEffect, useState } from "react";
 import { Toaster } from "sonner";
 import { AppErrorBoundary } from "@/components/app-error-boundary";
+import { readTheme, type ColorTheme } from "@/components/theme-toggle";
 import { motionEase } from "@/lib/motion-presets";
 
 type AppProvidersProps = {
@@ -10,6 +12,15 @@ type AppProvidersProps = {
 };
 
 export function AppProviders({ children }: AppProvidersProps) {
+  const [theme, setTheme] = useState<ColorTheme>("light");
+
+  useEffect(() => {
+    const sync = () => setTheme(readTheme());
+    sync();
+    window.addEventListener("civblogs-theme", sync);
+    return () => window.removeEventListener("civblogs-theme", sync);
+  }, []);
+
   return (
     <MotionConfig
       reducedMotion="user"
@@ -22,20 +33,20 @@ export function AppProviders({ children }: AppProvidersProps) {
             position="bottom-center"
             expand={false}
             closeButton
-            theme="light"
+            theme={theme}
             toastOptions={{
               duration: 4500,
               classNames: {
                 toast:
                   "group toast !rounded-xl !border !font-[inherit] !shadow-md",
-                title: "!text-sm !font-medium !text-neutral-900",
-                description: "!text-sm !text-neutral-600",
-                success: "!bg-white !text-neutral-900 !border-neutral-200",
-                error: "!bg-red-50 !text-red-900 !border-red-200",
-                info: "!bg-neutral-50 !text-neutral-800 !border-neutral-200",
-                warning: "!bg-amber-50 !text-amber-950 !border-amber-200",
+                title: "!text-sm !font-medium !text-ink",
+                description: "!text-sm !text-ink-muted",
+                success: "!bg-surface !text-ink !border-line",
+                error: "!bg-danger-bg !text-danger-text !border-danger-border",
+                info: "!bg-hover !text-ink !border-line",
+                warning: "!bg-warning-bg !text-warning-text !border-warning-border",
                 closeButton:
-                  "!border-neutral-200 !bg-white !text-neutral-600 hover:!bg-neutral-50 hover:!text-neutral-900",
+                  "!border-line !bg-surface !text-ink-muted hover:!bg-hover hover:!text-ink",
               },
             }}
           />

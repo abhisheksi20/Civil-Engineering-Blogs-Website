@@ -7,7 +7,7 @@ export function WriteEditorSkeleton() {
       <Skeleton className="mt-8 h-12 w-full max-w-xl" />
       <Skeleton className="mt-4 h-7 w-full max-w-md" />
       <Skeleton className="mt-10 min-h-[420px] w-full rounded-lg" />
-      <div className="mt-10 flex gap-3 border-t border-neutral-200 pt-6">
+      <div className="mt-10 flex gap-3 border-t border-line pt-6">
         <Skeleton className="h-10 w-28 rounded-full" />
         <Skeleton className="h-10 w-24 rounded-full" />
       </div>

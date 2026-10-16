@@ -1,0 +1,1 @@
+ALTER TABLE "article_read_history" ADD COLUMN "progress" DOUBLE PRECISION NOT NULL DEFAULT 0;

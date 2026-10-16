@@ -6,6 +6,12 @@ import { FormEvent, useState } from "react";
 import { AlertBanner } from "@/components/ui/alert-banner";
 import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
+import {
+  AUTH_EMAIL_MAX_LENGTH,
+  AUTH_PASSWORD_MAX_LENGTH,
+  firstZodErrorMessage,
+  loginSchema,
+} from "@civblogs/shared";
 import { syncAuthFromSession } from "@/lib/auth-client";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useAuthStore, type AuthUser } from "@/stores/auth-store";
@@ -23,13 +29,19 @@ export function LoginForm() {
     setLoading(true);
     setError(null);
     const form = new FormData(e.currentTarget);
+    const parsed = loginSchema.safeParse({
+      email: form.get("email"),
+      password: form.get("password"),
+    });
+    if (!parsed.success) {
+      setError(firstZodErrorMessage(parsed.error));
+      setLoading(false);
+      return;
+    }
     try {
       const data = await apiFetch<{ user: AuthUser }>("/api/auth/login", {
         method: "POST",
-        body: JSON.stringify({
-          email: form.get("email"),
-          password: form.get("password"),
-        }),
+        body: JSON.stringify(parsed.data),
       });
       if (!data.user) {
         throw new ApiError(502, "Invalid sign-in response from server");
@@ -53,12 +65,17 @@ export function LoginForm() {
   }
 
   return (
-    <div className="mx-auto max-w-md rounded-xl border border-neutral-200 bg-white p-6">
+    <div className="mx-auto max-w-md rounded-xl border border-line bg-surface p-6">
       <h1 className="font-serif text-3xl">Sign in</h1>
-      <p className="mt-2 text-sm text-neutral-500">
+      <p className="mt-2 text-sm text-ink-muted">
         New here?{" "}
-        <Link href="/register" className="text-neutral-900 underline">
+        <Link href="/register" className="text-ink underline">
           Create an account
+        </Link>
+      </p>
+      <p className="mt-2 text-sm text-ink-muted">
+        <Link href="/privacy" className="text-ink underline">
+          Privacy notice
         </Link>
       </p>
       <form className="mt-6 space-y-4" onSubmit={onSubmit}>
@@ -68,10 +85,18 @@ export function LoginForm() {
             name="email"
             type="email"
             required
-            className="mt-1 h-10 w-full rounded-md border border-neutral-200 px-3"
+            maxLength={AUTH_EMAIL_MAX_LENGTH}
+            autoComplete="email"
+            className="mt-1 h-10 w-full rounded-md border border-line bg-bg px-3 text-ink"
           />
         </label>
-        <PasswordInput label="Password" name="password" required autoComplete="current-password" />
+        <PasswordInput
+          label="Password"
+          name="password"
+          required
+          maxLength={AUTH_PASSWORD_MAX_LENGTH}
+          autoComplete="current-password"
+        />
         {error ? <AlertBanner message={error} variant="error" /> : null}
         <Button type="submit" loading={loading} className="w-full">
           Sign in

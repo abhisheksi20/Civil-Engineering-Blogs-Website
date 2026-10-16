@@ -60,6 +60,29 @@ The API does not issue JWTs; the session id is the primary key of the `sessions`
 
 ---
 
+## Email verification before registration
+
+An account is created only after the address proves it can receive mail. The code lives in `email_verification_challenges` (HMAC-SHA256, 10-minute expiry, 5 attempts, 60-second resend cooldown, 3 sends per 15 minutes per address). The raw code is not stored.
+
+```mermaid
+sequenceDiagram
+  participant U as Register page
+  participant A as API
+  participant D as Postgres
+  participant B as Brevo
+
+  U->>A: POST /api/auth/email-verifications
+  A->>D: upsert hashed code
+  A->>B: send 6-digit code from MAIL_FROM
+  U->>A: POST /api/auth/register with code
+  A->>D: consume code and insert user
+  A-->>U: session cookie
+```
+
+Brevo is called with `SMTP_KEY` (the `xkeysib-` API key) and `MAIL_FROM` (the verified sender). `EMAIL_OTP_SECRET` is the HMAC key and is required in production. Addresses at `example.com`, `example.org`, and `example.net` skip Brevo so automated tests do not send mail. Outside production, `GET /api/auth/email-verifications/preview?email=` returns the latest code for those tests.
+
+Why this shape: [ADR 012](../adr/012-email-verification-otp.md).
+
 ## Login and session lifecycle
 
 ```mermaid
@@ -93,8 +116,10 @@ sequenceDiagram
 
 | Method | Path | Auth | Browser response |
 |--------|------|------|------------------|
-| POST | `/register` | None | `{ user }` + `Set-Cookie` session |
+| POST | `/email-verifications` | None (CSRF on the BFF) | `{ expiresAt, resendAvailableAt }` |
+| POST | `/register` | None | `{ user }` + `Set-Cookie` session. Body includes the email code. |
 | POST | `/login` | None | `{ user }` + `Set-Cookie` session |
+| GET | `/email-verifications/preview` | None | **Not registered in production.** Returns `{ code }` for local tests. |
 | POST | `/logout` | Session | `204` + clear session cookie |
 | GET | `/me` | Session | `{ user }` or `401` |
 
@@ -165,6 +190,7 @@ Draft articles: **author** only (404 to others). Published: public.
 3. **401 after sign-in** — Check BFF `API_URL` and API health; confirm `Set-Cookie` on login in Network tab (Application → Cookies → `civblogs_session`, HttpOnly).
 4. **401 on save** — Session expired or revoked; sign in again.
 5. **API `currentUser` always null** — Auth plugin must use `fastify-plugin`; restart API after auth changes.
+6. **Verification email never arrives** — Brevo returns 401 when the API's public IP is not authorized. In Brevo open Security → Authorized IPs and allow that IP. `MAIL_FROM` must also be a verified sender. `example.com` addresses skip Brevo on purpose.
 
 ---
 
@@ -185,6 +211,10 @@ Draft articles: **author** only (404 to others). Published: public.
 - [x] Middleware CSRF + Authorization inject + protected routes
 - [x] CSP + HSTS (prod)
 - [x] `serverApiFetch` for RSC
+- [x] Email code required before `POST /register`
+- [x] Brevo sender using `SMTP_KEY` and `MAIL_FROM`
+- [x] Codes stored as HMAC; resend cooldown and attempt cap
+- [x] Signed-in account deletion from the profile
 - [ ] MFA / sign-out-all-devices
 - [ ] Tighter CSP (`unsafe-eval` removal if Next allows)
 
@@ -192,6 +222,8 @@ Draft articles: **author** only (404 to others). Published: public.
 
 ## Related docs
 
+- [ADR 012 — Email verification OTP](../adr/012-email-verification-otp.md)
+- [ADR 020 — Delete account](../adr/020-delete-account.md)
 - [ADR 011 — HttpOnly session cookies](../adr/011-httpOnly-session-cookies.md)
 - [ADR 002 — Authentication & sessions](../adr/002-authentication-sessions.md)
 - [ADR 006 — Postgres / Prisma](../adr/006-postgres-prisma-core-data.md)

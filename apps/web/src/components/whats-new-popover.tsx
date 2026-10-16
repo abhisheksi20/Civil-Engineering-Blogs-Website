@@ -100,8 +100,8 @@ export function WhatsNewPopover() {
         aria-haspopup="dialog"
         className={cn(
           "relative inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-sm",
-          "text-neutral-600 transition-colors hover:bg-neutral-900 hover:text-white",
-          open && "bg-neutral-900 text-white hover:text-white",
+          "text-ink-muted transition-colors hover:bg-primary hover:text-primary-foreground",
+          open && "bg-primary text-primary-foreground hover:text-primary-foreground",
         )}
       >
         <Sparkles className="size-4 shrink-0 opacity-90" aria-hidden />
@@ -110,8 +110,8 @@ export function WhatsNewPopover() {
           <span
             className={cn(
               "absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center",
-              "rounded-full bg-neutral-900 px-1 text-[10px] font-semibold text-white",
-              open && "bg-white text-neutral-900",
+              "rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground",
+              open && "bg-surface text-ink",
             )}
             aria-label={`${unreadCount} unread updates`}
           >
@@ -125,23 +125,23 @@ export function WhatsNewPopover() {
           role="dialog"
           aria-label="Recent product updates"
           className={cn(
-            "absolute right-0 z-50 mt-2 w-[min(100vw-2rem,22rem)] rounded-lg border border-neutral-200",
-            "bg-white shadow-lg",
+            "absolute right-0 z-50 mt-2 w-[min(100vw-2rem,22rem)] rounded-lg border border-line",
+            "bg-surface shadow-lg",
           )}
         >
-          <div className="border-b border-neutral-100 px-4 py-3">
-            <p className="font-serif text-lg text-neutral-900">What&apos;s new</p>
-            <p className="mt-0.5 text-xs text-neutral-500">
+          <div className="border-b border-line px-4 py-3">
+            <p className="font-serif text-lg text-ink">What&apos;s new</p>
+            <p className="mt-0.5 text-xs text-ink-muted">
               Recent improvements to CivBlogs
             </p>
           </div>
           <div className="scrollbar-subtle max-h-[min(70vh,24rem)] overflow-y-auto p-2">
             {loading ? (
-              <p className="px-2 py-6 text-center text-sm text-neutral-500">Loading…</p>
+              <p className="px-2 py-6 text-center text-sm text-ink-muted">Loading…</p>
             ) : fetchError ? (
-              <p className="px-2 py-6 text-center text-sm text-neutral-600">{fetchError}</p>
+              <p className="px-2 py-6 text-center text-sm text-ink-muted">{fetchError}</p>
             ) : updates.length === 0 ? (
-              <p className="px-2 py-6 text-center text-sm text-neutral-500">
+              <p className="px-2 py-6 text-center text-sm text-ink-muted">
                 No updates yet. Check back soon.
               </p>
             ) : (
@@ -151,23 +151,23 @@ export function WhatsNewPopover() {
                     key={item.id}
                     className={cn(
                       "rounded-md px-3 py-2.5",
-                      item.unread ? "bg-neutral-50" : "bg-transparent",
+                      item.unread ? "bg-hover" : "bg-transparent",
                     )}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <p className="text-sm font-medium text-neutral-900">{item.title}</p>
+                      <p className="text-sm font-medium text-ink">{item.title}</p>
                       {item.unread ? (
-                        <span className="mt-0.5 shrink-0 rounded-full bg-neutral-900 px-1.5 py-0.5 text-[10px] font-medium text-white">
+                        <span className="mt-0.5 shrink-0 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-medium text-primary-foreground">
                           New
                         </span>
                       ) : null}
                     </div>
-                    <p className="mt-1 text-xs text-neutral-500">
+                    <p className="mt-1 text-xs text-ink-muted">
                       {formatReleaseDate(item.releasedAt)}
                     </p>
-                    <p className="mt-1.5 text-sm leading-snug text-neutral-700">{item.summary}</p>
+                    <p className="mt-1.5 text-sm leading-snug text-ink-soft">{item.summary}</p>
                     {item.body ? (
-                      <p className="mt-2 text-xs leading-relaxed text-neutral-600">{item.body}</p>
+                      <p className="mt-2 text-xs leading-relaxed text-ink-muted">{item.body}</p>
                     ) : null}
                   </li>
                 ))}

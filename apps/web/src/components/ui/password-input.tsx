@@ -26,7 +26,7 @@ export function PasswordInput({ label, className, id, ...props }: PasswordInputP
           name={props.name ?? "password"}
           type={visible ? "text" : "password"}
           className={cn(
-            "h-10 w-full rounded-md border border-neutral-200 py-2 pl-3 pr-10",
+            "h-10 w-full rounded-md border border-line bg-bg py-2 pl-3 pr-10 text-ink",
             className,
           )}
         />
@@ -35,7 +35,7 @@ export function PasswordInput({ label, className, id, ...props }: PasswordInputP
           onClick={() => setVisible((v) => !v)}
           className={cn(
             "absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-md",
-            "text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900",
+            "text-ink-muted transition-colors hover:bg-hover hover:text-ink",
           )}
           aria-label={visible ? "Hide password" : "Show password"}
           aria-pressed={visible}

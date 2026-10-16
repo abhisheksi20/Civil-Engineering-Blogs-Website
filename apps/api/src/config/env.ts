@@ -18,13 +18,27 @@ const envSchema = z
     CLOUDINARY_API_KEY: z.string().optional().default(""),
     CLOUDINARY_API_SECRET: z.string().optional().default(""),
     CLOUDINARY_FOLDER: z.string().default("civblogs"),
+    /** Brevo REST API key (`xkeysib-…`). Named SMTP_KEY to match the local env file. */
+    SMTP_KEY: z.string().optional().default(""),
+    /** Verified Brevo sender. Bare email, or `Name <email@domain>`. */
+    MAIL_FROM: z.string().optional().default(""),
+    /** HMAC secret for email verification codes. Required in production. */
+    EMAIL_OTP_SECRET: z.string().min(16).optional(),
+    /** `log` skips Brevo and keeps the code only in the dev preview. */
+    EMAIL_DELIVERY: z.enum(["brevo", "log"]).optional(),
   })
   .transform((data) => {
     const databaseUrl = data.DATABASE_URL ?? data.POSTGRES_URI;
     if (!databaseUrl) {
       throw new Error("DATABASE_URL or POSTGRES_URI is required");
     }
-    return { ...data, databaseUrl };
+    const emailOtpSecret =
+      data.EMAIL_OTP_SECRET ??
+      (data.NODE_ENV === "production" ? undefined : "dev-only-email-otp-secret");
+    if (!emailOtpSecret) {
+      throw new Error("EMAIL_OTP_SECRET is required in production (min 16 characters)");
+    }
+    return { ...data, databaseUrl, emailOtpSecret };
   });
 
 const parsed = envSchema.safeParse(process.env);

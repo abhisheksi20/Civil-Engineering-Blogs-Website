@@ -11,12 +11,12 @@ const iconNav = "size-4 shrink-0 opacity-80";
 
 const mobilePanelLink = cn(
   "flex w-full items-center gap-2 rounded-md px-2.5 py-2.5 text-sm",
-  "text-neutral-700 transition-colors hover:bg-neutral-900 hover:text-white",
+  "text-ink-soft transition-colors hover:bg-primary hover:text-primary-foreground",
 );
 
 const mobilePanelPrimary = cn(
   mobilePanelLink,
-  "bg-neutral-900 text-white hover:bg-neutral-800 hover:text-white",
+  "bg-primary text-primary-foreground hover:bg-primary-hover hover:text-primary-foreground",
 );
 
 type SiteNavMobilePanelProps = {
@@ -92,11 +92,11 @@ export function SiteNav() {
   }
 
   const linkClass = cn(
-    "inline-flex items-center gap-1.5 text-neutral-600 transition-colors hover:text-neutral-900",
+    "inline-flex items-center gap-1.5 text-ink-muted transition-colors hover:text-ink",
   );
   const primaryClass = cn(
-    "inline-flex items-center gap-1.5 rounded-full bg-neutral-900 px-3.5 py-1.5 text-white",
-    "transition-colors hover:bg-neutral-800 hover:text-white",
+    "inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-primary-foreground",
+    "transition-colors hover:bg-primary-hover hover:text-primary-foreground",
   );
 
   return (

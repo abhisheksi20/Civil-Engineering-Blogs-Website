@@ -24,6 +24,8 @@ type LoadedArticle = {
   contentType: string;
   status: string;
   authorId: string;
+  seriesTitle?: string;
+  seriesPart?: number | null;
 };
 
 export default function EditArticlePage() {
@@ -73,6 +75,8 @@ export default function EditArticlePage() {
           tags: data.article.tags ?? [],
           contentType: data.article.contentType,
           status,
+          seriesTitle: data.article.seriesTitle ?? "",
+          seriesPart: data.article.seriesPart ?? null,
         });
       } catch (err) {
         if (!cancelled) {
@@ -98,7 +102,7 @@ export default function EditArticlePage() {
       <div className="py-4">
         <AlertBanner title="Editor unavailable" message={error} variant="error" />
         <p className="mt-4 text-sm">
-          <Link href="/" className="text-neutral-900 underline">
+          <Link href="/" className="text-ink underline">
             Back to home
           </Link>
         </p>

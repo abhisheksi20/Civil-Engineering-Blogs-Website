@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 export function ArticleCardSkeleton() {
   return (
-    <article className={cn("border-b border-neutral-200 py-8 first:pt-2")} aria-hidden>
+    <article className={cn("border-b border-line py-8 first:pt-2")} aria-hidden>
       <div className="mb-2 flex gap-2">
         <Skeleton className="h-5 w-24 rounded-full" />
         <Skeleton className="h-5 w-16" />

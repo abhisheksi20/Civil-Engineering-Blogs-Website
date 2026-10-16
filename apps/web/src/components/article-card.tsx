@@ -1,6 +1,7 @@
 import { Clock, Heart, Pencil, Eye } from "lucide-react";
 import Link from "next/link";
 import { CIVIL_DOMAIN_LABELS, type CivilDomain } from "@civblogs/shared";
+import { canResume, readingTimeLabel } from "@/lib/reading";
 import { cn } from "@/lib/utils";
 
 export type ArticleCardData = {
@@ -18,10 +19,13 @@ export type ArticleCardData = {
   publishedAt?: string | null;
   updatedAt?: string | null;
   status?: "draft" | "published";
+  seriesTitle?: string | null;
+  seriesPart?: number | null;
   author?: {
     displayName: string;
     slug: string;
   };
+  readingProgress?: number | null;
 };
 
 function formatDate(value?: string | null) {
@@ -36,8 +40,7 @@ function formatDate(value?: string | null) {
 }
 
 function readTime(wordCount?: number) {
-  if (!wordCount || wordCount < 1) return null;
-  return `${Math.max(1, Math.round(wordCount / 200))} min read`;
+  return readingTimeLabel(wordCount ?? 0);
 }
 
 type ArticleCardProps = {
@@ -61,13 +64,13 @@ export function ArticleCard({
   const iconMeta = "size-3.5 shrink-0 opacity-70";
 
   return (
-    <article className={cn("border-b border-neutral-200 py-8 first:pt-2")}>
-      <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-neutral-500">
+    <article className={cn("border-b border-line py-8 first:pt-2")}>
+      <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
         {isDraft ? (
           <span
             className={cn(
-              "rounded-full bg-neutral-900 px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide",
-              "text-white",
+              "rounded-full bg-primary px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide",
+              "text-primary-foreground",
             )}
           >
             Draft
@@ -76,39 +79,47 @@ export function ArticleCard({
         {domain ? (
           <Link
             href={`/?domain=${domain}`}
-            className={cn("hover:text-neutral-900 hover:underline")}
+            className={cn("hover:text-ink hover:underline")}
           >
             {CIVIL_DOMAIN_LABELS[domain as CivilDomain] ?? domain}
           </Link>
         ) : null}
         <span className="capitalize">{article.contentType.replaceAll("_", " ")}</span>
+        {article.seriesTitle && article.seriesPart ? (
+          <span>
+            Part {article.seriesPart} · {article.seriesTitle}
+          </span>
+        ) : null}
       </div>
 
-      <h2 className={cn("font-serif text-[1.65rem] leading-snug text-neutral-900")}>
+      <h2 className={cn("font-serif text-[1.65rem] leading-snug text-ink")}>
         <Link
           href={`/articles/${article.slug}`}
-          className={cn("transition-colors hover:text-neutral-600")}
+          className={cn("transition-colors hover:text-ink-muted")}
         >
           {article.title}
         </Link>
       </h2>
 
       {article.subtitle ? (
-        <p className={cn("mt-2 line-clamp-2 text-[1.05rem] leading-relaxed text-neutral-500")}>
+        <p className={cn("mt-2 line-clamp-2 text-[1.05rem] leading-relaxed text-ink-muted")}>
           {article.subtitle}
         </p>
       ) : null}
 
-      <div className={cn("mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-neutral-500")}>
+      <div className={cn("mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-muted")}>
         {article.author ? (
           <Link
             href={`/u/${article.author.slug}`}
-            className={cn("font-medium text-neutral-800 hover:underline")}
+            className={cn("font-medium text-ink hover:underline")}
           >
             {article.author.displayName}
           </Link>
         ) : null}
         {dateLabel ? <span>{dateLabel}</span> : null}
+        {canResume(article.readingProgress) ? (
+          <span className="font-medium text-ink">Continue</span>
+        ) : null}
         {readLabel ? (
           <span className="inline-flex items-center gap-1">
             <Clock className={iconMeta} aria-hidden />
@@ -134,8 +145,8 @@ export function ArticleCard({
           <Link
             href={editHref}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-full bg-neutral-900 px-3.5 py-1.5 text-sm text-white",
-              "transition-colors hover:bg-neutral-800 hover:text-white",
+              "inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-sm text-primary-foreground",
+              "transition-colors hover:bg-primary-hover hover:text-primary-foreground",
             )}
           >
             <Pencil className="size-3.5 shrink-0" aria-hidden />
@@ -144,8 +155,8 @@ export function ArticleCard({
           <Link
             href={`/articles/${article.slug}`}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-full border border-neutral-200 px-3.5 py-1.5 text-sm",
-              "text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-neutral-900",
+              "inline-flex items-center gap-1.5 rounded-full border border-line px-3.5 py-1.5 text-sm",
+              "text-ink-soft transition-colors hover:bg-hover hover:text-ink",
             )}
           >
             <Eye className="size-3.5 shrink-0" aria-hidden />

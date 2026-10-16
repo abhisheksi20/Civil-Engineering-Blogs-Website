@@ -12,6 +12,7 @@ import {
   deleteArticleController,
   getArticleBySlugController,
   listArticlesController,
+  saveReadingProgressController,
   updateArticleController,
 } from "../controllers/articles.controller.js";
 
@@ -26,6 +27,7 @@ export const articlesRoutes: FastifyPluginAsync = async (app) => {
   app.delete("/:articleId/likes", unlikeController);
   app.post("/:articleId/bookmarks", bookmarkController);
   app.delete("/:articleId/bookmarks", unbookmarkController);
+  app.patch("/:articleId/reading-progress", saveReadingProgressController);
 
   app.patch("/:articleId", updateArticleController);
   app.delete("/:articleId", deleteArticleController);

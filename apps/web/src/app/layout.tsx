@@ -21,10 +21,15 @@ export const metadata: Metadata = {
   description: "Write, publish, and discover civil engineering articles.",
 };
 
+const themeBoot = `(function(){try{var k="civblogs-theme";var t=localStorage.getItem(k);if(t!=="light"&&t!=="dark"){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}document.documentElement.classList.toggle("dark",t==="dark");}catch(e){}})();`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={ibmPlexSans.variable}>
-      <body className={cn(ibmPlexSans.className, "bg-white text-neutral-900 antialiased")}>
+    <html lang="en" className={ibmPlexSans.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeBoot }} />
+      </head>
+      <body className={cn(ibmPlexSans.className, "bg-bg text-ink antialiased")}>
         <AppProviders>
           <AuthProvider>
             <MobileNavProvider>
