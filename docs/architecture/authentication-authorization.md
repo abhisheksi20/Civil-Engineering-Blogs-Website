@@ -214,6 +214,7 @@ Draft articles: **author** only (404 to others). Published: public.
 - [x] Email code required before `POST /register`
 - [x] Brevo sender using `SMTP_KEY` and `MAIL_FROM`
 - [x] Codes stored as HMAC; resend cooldown and attempt cap
+- [x] Signed-in account deletion from the profile
 - [ ] MFA / sign-out-all-devices
 - [ ] Tighter CSP (`unsafe-eval` removal if Next allows)
 
@@ -222,6 +223,7 @@ Draft articles: **author** only (404 to others). Published: public.
 ## Related docs
 
 - [ADR 012 — Email verification OTP](../adr/012-email-verification-otp.md)
+- [ADR 020 — Delete account](../adr/020-delete-account.md)
 - [ADR 011 — HttpOnly session cookies](../adr/011-httpOnly-session-cookies.md)
 - [ADR 002 — Authentication & sessions](../adr/002-authentication-sessions.md)
 - [ADR 006 — Postgres / Prisma](../adr/006-postgres-prisma-core-data.md)

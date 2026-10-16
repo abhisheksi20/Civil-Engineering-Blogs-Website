@@ -63,7 +63,7 @@ export function ProfileDrafts({ profileSlug }: ProfileDraftsProps) {
   if (drafts === null) {
     return (
       <section className="mt-10">
-        <h2 className="font-serif text-2xl text-neutral-900">Drafts</h2>
+        <h2 className="font-serif text-2xl text-ink">Drafts</h2>
         <ArticleFeedSkeleton count={2} />
       </section>
     );
@@ -72,10 +72,10 @@ export function ProfileDrafts({ profileSlug }: ProfileDraftsProps) {
   return (
     <section className="mt-10">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-serif text-2xl text-neutral-900">Drafts</h2>
+        <h2 className="font-serif text-2xl text-ink">Drafts</h2>
         <Link
           href="/write"
-          className="inline-flex items-center gap-1.5 text-sm text-neutral-600 transition-colors hover:text-neutral-900 hover:underline"
+          className="inline-flex items-center gap-1.5 text-sm text-ink-muted transition-colors hover:text-ink hover:underline"
         >
           <PenLine className="size-3.5 shrink-0" aria-hidden />
           New post
@@ -85,9 +85,9 @@ export function ProfileDrafts({ profileSlug }: ProfileDraftsProps) {
         <AlertBanner className="mt-4" message={error} variant="warning" title="Drafts unavailable" />
       ) : null}
       {drafts.length === 0 ? (
-        <p className="mt-3 text-neutral-500">
+        <p className="mt-3 text-ink-muted">
           No drafts yet.{" "}
-          <Link href="/write" className="text-neutral-900 underline">
+          <Link href="/write" className="text-ink underline">
             Start writing
           </Link>
         </p>

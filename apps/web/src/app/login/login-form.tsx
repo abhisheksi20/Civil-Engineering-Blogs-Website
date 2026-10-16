@@ -65,16 +65,16 @@ export function LoginForm() {
   }
 
   return (
-    <div className="mx-auto max-w-md rounded-xl border border-neutral-200 bg-white p-6">
+    <div className="mx-auto max-w-md rounded-xl border border-line bg-surface p-6">
       <h1 className="font-serif text-3xl">Sign in</h1>
-      <p className="mt-2 text-sm text-neutral-500">
+      <p className="mt-2 text-sm text-ink-muted">
         New here?{" "}
-        <Link href="/register" className="text-neutral-900 underline">
+        <Link href="/register" className="text-ink underline">
           Create an account
         </Link>
       </p>
-      <p className="mt-2 text-sm text-neutral-500">
-        <Link href="/privacy" className="text-neutral-900 underline">
+      <p className="mt-2 text-sm text-ink-muted">
+        <Link href="/privacy" className="text-ink underline">
           Privacy notice
         </Link>
       </p>
@@ -87,7 +87,7 @@ export function LoginForm() {
             required
             maxLength={AUTH_EMAIL_MAX_LENGTH}
             autoComplete="email"
-            className="mt-1 h-10 w-full rounded-md border border-neutral-200 px-3"
+            className="mt-1 h-10 w-full rounded-md border border-line bg-bg px-3 text-ink"
           />
         </label>
         <PasswordInput

@@ -5,6 +5,12 @@ import {
   CIVIL_DOMAIN_LABELS,
   CONTENT_TYPES,
   CONTENT_TYPE_LABELS,
+  SERIES_PART_MAX,
+  SERIES_PART_MIN,
+  SERIES_TITLE_MAX_LENGTH,
+  createArticleSchema,
+  firstZodErrorMessage,
+  updateArticleSchema,
   type CivilDomain,
   type ContentType,
   type TipTapDoc,
@@ -15,13 +21,17 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import {
   ArticleEditor,
+  countWords,
   isEmptyTipTapDoc,
 } from "@/components/article-editor";
+import { ReadingMode } from "@/components/reading-mode";
+import { type ArticleSeries } from "@/components/series-nav";
 import { AlertBanner } from "@/components/ui/alert-banner";
 import { Button } from "@/components/ui/button";
 import { ApiError, apiFetch } from "@/lib/api";
 import { notifyFromError } from "@/lib/notify";
 import { cn } from "@/lib/utils";
+import { useAuthStore } from "@/stores/auth-store";
 
 export type WriteArticleInitial = {
   articleId: string;
@@ -33,12 +43,61 @@ export type WriteArticleInitial = {
   tags: string[];
   contentType: string;
   status: "draft" | "published";
+  seriesTitle?: string;
+  seriesPart?: number | null;
 };
 
 type WriteArticleFormProps = {
   mode: "create" | "edit";
   initial?: WriteArticleInitial;
 };
+
+async function seriesForPreview(input: {
+  title: string;
+  seriesTitle: string;
+  seriesPart: number;
+  slug?: string;
+}): Promise<ArticleSeries> {
+  const current = {
+    slug: input.slug || "draft-preview",
+    title: input.title,
+    part: input.seriesPart,
+    current: true,
+  };
+  try {
+    const data = await apiFetch<{
+      items: {
+        slug: string;
+        title: string;
+        seriesTitle?: string | null;
+        seriesPart?: number | null;
+      }[];
+    }>("/api/articles?authorId=me&limit=50");
+    const others = (data.items ?? [])
+      .filter(
+        (item) =>
+          item.slug !== input.slug &&
+          item.seriesTitle?.trim().toLowerCase() === input.seriesTitle.toLowerCase() &&
+          item.seriesPart != null,
+      )
+      .map((item) => ({
+        slug: item.slug,
+        title: item.title,
+        part: item.seriesPart ?? null,
+        current: false,
+      }));
+    const parts = [...others, current].sort((a, b) => (a.part ?? 0) - (b.part ?? 0));
+    const total = Math.max(...parts.map((part) => part.part ?? 0));
+    return { title: input.seriesTitle, part: input.seriesPart, total, parts };
+  } catch {
+    return {
+      title: input.seriesTitle,
+      part: input.seriesPart,
+      total: input.seriesPart,
+      parts: [current],
+    };
+  }
+}
 
 export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
   const router = useRouter();
@@ -56,6 +115,14 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(true);
+  const [preview, setPreview] = useState<{
+    title: string;
+    subtitle: string;
+    domains: string[];
+    series: ArticleSeries | null;
+  } | null>(null);
+  const [previewing, setPreviewing] = useState(false);
+  const user = useAuthStore((s) => s.user);
 
   /** `keep` = save fields only; do not change publish state (edit published posts). */
   async function save(
@@ -73,6 +140,8 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
       .split(",")
       .map((t) => t.trim())
       .filter(Boolean);
+    const seriesTitle = String(data.get("seriesTitle") ?? "").trim();
+    const partRaw = String(data.get("seriesPart") ?? "").trim();
 
     if (!title) {
       setError("Add a title before saving.");
@@ -88,9 +157,6 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
       return;
     }
 
-    setSaving(true);
-    setError(null);
-
     const payload: Record<string, unknown> = {
       title,
       subtitle: String(data.get("subtitle") ?? "").trim() || undefined,
@@ -99,8 +165,29 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
       tags,
       contentType: data.get("contentType"),
     };
+    if (seriesTitle) payload.seriesTitle = seriesTitle;
+    else if (isEdit) payload.seriesTitle = "";
+    if (partRaw) {
+      const seriesPart = Number(partRaw);
+      if (!Number.isInteger(seriesPart)) {
+        setError("Part number must be a whole number.");
+        setSettingsOpen(true);
+        return;
+      }
+      payload.seriesPart = seriesPart;
+    }
     if (intent === "draft") payload.status = "draft";
     if (intent === "published") payload.status = "published";
+
+    const parsed = (isEdit ? updateArticleSchema : createArticleSchema).safeParse(payload);
+    if (!parsed.success) {
+      setError(firstZodErrorMessage(parsed.error));
+      setSettingsOpen(true);
+      return;
+    }
+
+    setSaving(true);
+    setError(null);
 
     try {
       if (isEdit) {
@@ -108,7 +195,7 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
           `/api/articles/${initial.articleId}`,
           {
             method: "PATCH",
-            body: JSON.stringify(payload),
+            body: JSON.stringify(parsed.data),
           },
         );
         router.refresh();
@@ -116,7 +203,7 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
       } else {
         const result = await apiFetch<{ article: { slug: string } }>("/api/articles", {
           method: "POST",
-          body: JSON.stringify(payload),
+          body: JSON.stringify(parsed.data),
         });
         router.refresh();
         router.push(`/articles/${result.article.slug}`);
@@ -130,18 +217,67 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
     }
   }
 
+  async function openPreview() {
+    const form = document.getElementById(formId) as HTMLFormElement | null;
+    if (!form) return;
+    const data = new FormData(form);
+    const title = String(data.get("title") ?? "").trim();
+    const domains = data.getAll("domains") as string[];
+    if (!title) {
+      setError("Add a title before preview.");
+      return;
+    }
+    if (domains.length < 1) {
+      setError("Pick at least one domain.");
+      setSettingsOpen(true);
+      return;
+    }
+    const seriesTitle = String(data.get("seriesTitle") ?? "").trim();
+    const partRaw = String(data.get("seriesPart") ?? "").trim();
+    const seriesPart = partRaw ? Number(partRaw) : null;
+    if (seriesTitle && (seriesPart == null || !Number.isInteger(seriesPart))) {
+      setError("Add a part number for this series.");
+      setSettingsOpen(true);
+      return;
+    }
+    if (!seriesTitle && seriesPart != null) {
+      setError("Add a series title for this part.");
+      setSettingsOpen(true);
+      return;
+    }
+
+    setPreviewing(true);
+    setError(null);
+    const series =
+      seriesTitle && seriesPart != null
+        ? await seriesForPreview({
+            title,
+            seriesTitle,
+            seriesPart,
+            slug: initial?.slug,
+          })
+        : null;
+    setPreview({
+      title,
+      subtitle: String(data.get("subtitle") ?? "").trim(),
+      domains,
+      series,
+    });
+    setPreviewing(false);
+  }
+
   return (
     <div className="mx-auto max-w-2xl">
       {isEdit ? (
-        <p className="mb-4 text-sm text-neutral-500">
-          <Link href={`/articles/${initial.slug}`} className="text-neutral-900 hover:underline">
+        <p className="mb-4 text-sm text-ink-muted">
+          <Link href={`/articles/${initial.slug}`} className="text-ink hover:underline">
             ← Back to preview
           </Link>
         </p>
       ) : null}
 
       <div className="mb-6 flex items-baseline justify-between gap-3">
-        <p className="text-sm text-neutral-500">
+        <p className="text-sm text-ink-muted">
           {isEdit ? "Editing" : "New post"}
           {isEdit ? ` · ${initial.status === "published" ? "Published" : "Draft"}` : null} ·{" "}
           {wordCount} words
@@ -159,8 +295,8 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
           defaultValue={initial?.title}
           placeholder="Title"
           className={cn(
-            "w-full bg-transparent font-serif text-4xl leading-tight text-neutral-900",
-            "outline-none placeholder:text-neutral-300",
+            "w-full bg-transparent font-serif text-4xl leading-tight text-ink",
+            "outline-none placeholder:text-ink-muted",
           )}
         />
         <input
@@ -168,8 +304,8 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
           defaultValue={initial?.subtitle}
           placeholder="Subtitle (optional)"
           className={cn(
-            "mt-3 w-full bg-transparent text-xl text-neutral-600 outline-none",
-            "placeholder:text-neutral-300",
+            "mt-3 w-full bg-transparent text-xl text-ink-muted outline-none",
+            "placeholder:text-ink-muted",
           )}
         />
 
@@ -187,13 +323,13 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
           />
         </div>
 
-        <div className="mt-10 border-t border-neutral-200 pt-6">
+        <div className="mt-10 border-t border-line pt-6">
           <button
             type="button"
             onClick={() => setSettingsOpen((o) => !o)}
             className={cn(
-              "text-sm font-medium text-neutral-900",
-              "hover:text-neutral-600",
+              "text-sm font-medium text-ink",
+              "hover:text-ink-muted",
             )}
           >
             {settingsOpen ? "Hide post settings" : "Post settings"}
@@ -201,12 +337,12 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
 
           {settingsOpen ? (
             <div className="mt-4 space-y-5">
-              <label className="block text-sm text-neutral-700">
+              <label className="block text-sm text-ink-soft">
                 Content type
                 <select
                   name="contentType"
                   defaultValue={initial?.contentType ?? "article"}
-                  className="mt-1 h-10 w-full rounded-md border border-neutral-200 bg-white px-3 text-neutral-900"
+                  className="mt-1 h-10 w-full rounded-md border border-line bg-bg px-3 text-ink"
                 >
                   {CONTENT_TYPES.map((type) => (
                     <option key={type} value={type}>
@@ -217,14 +353,14 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
               </label>
 
               <fieldset>
-                <legend className="text-sm text-neutral-700">
+                <legend className="text-sm text-ink-soft">
                   Domains (pick at least one)
                 </legend>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
                   {CIVIL_DOMAINS.map((domain) => (
                     <label
                       key={domain}
-                      className="flex items-center gap-2 text-sm text-neutral-700"
+                      className="flex items-center gap-2 text-sm text-ink-soft"
                     >
                       <input
                         type="checkbox"
@@ -238,15 +374,42 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
                 </div>
               </fieldset>
 
-              <label className="block text-sm text-neutral-700">
+              <label className="block text-sm text-ink-soft">
                 Tags (comma separated)
                 <input
                   name="tags"
                   defaultValue={initial?.tags.join(", ")}
                   placeholder="concrete, foundation, IS456"
-                  className="mt-1 h-10 w-full rounded-md border border-neutral-200 bg-white px-3"
+                  className="mt-1 h-10 w-full rounded-md border border-line bg-bg px-3 text-ink"
                 />
               </label>
+
+              <div className="grid gap-4 sm:grid-cols-[1fr_7rem]">
+                <label className="block text-sm text-ink-soft">
+                  Series title
+                  <input
+                    name="seriesTitle"
+                    maxLength={SERIES_TITLE_MAX_LENGTH}
+                    defaultValue={initial?.seriesTitle ?? ""}
+                    placeholder="Bridge design"
+                    className="mt-1 h-10 w-full rounded-md border border-line bg-bg px-3 text-ink"
+                  />
+                </label>
+                <label className="block text-sm text-ink-soft">
+                  Part
+                  <input
+                    name="seriesPart"
+                    type="number"
+                    min={SERIES_PART_MIN}
+                    max={SERIES_PART_MAX}
+                    defaultValue={initial?.seriesPart ?? ""}
+                    className="mt-1 h-10 w-full rounded-md border border-line bg-bg px-3 text-ink"
+                  />
+                </label>
+              </div>
+              <p className="text-sm text-ink-muted">
+                A series title needs a part number, such as 2. Clear both fields to take a post out of a series.
+              </p>
             </div>
           ) : null}
         </div>
@@ -262,7 +425,7 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
             loading={saving}
             className={
               isPublishedEdit
-                ? "bg-neutral-900 text-white hover:bg-neutral-800 hover:text-white"
+                ? "bg-primary text-primary-foreground hover:bg-primary-hover hover:text-primary-foreground"
                 : undefined
             }
           >
@@ -274,7 +437,7 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
               type="button"
               loading={saving}
               onClick={() => save("published")}
-              className="bg-neutral-900 text-white hover:bg-neutral-800 hover:text-white"
+              className="bg-primary text-primary-foreground hover:bg-primary-hover hover:text-primary-foreground"
             >
               {!saving ? <Send className="size-3.5 shrink-0" aria-hidden /> : null}
               Publish
@@ -285,13 +448,43 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
               variant="ghost"
               loading={saving}
               onClick={() => save("draft")}
-              className="text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+              className="text-ink-muted hover:bg-hover hover:text-ink"
             >
               Revert to draft
             </Button>
           )}
+          <Button
+            type="button"
+            variant="outline"
+            loading={previewing}
+            disabled={saving || previewing}
+            onClick={() => void openPreview()}
+          >
+            Preview
+          </Button>
         </div>
       </form>
+      {preview ? (
+        <ReadingMode
+          open
+          preview
+          seriesLinks={false}
+          exitLabel="Back to the editor"
+          title={preview.title}
+          subtitle={preview.subtitle || undefined}
+          slug={initial?.slug ?? "draft-preview"}
+          wordCount={countWords(content)}
+          domains={preview.domains}
+          content={content}
+          series={preview.series}
+          author={
+            user ? { displayName: user.displayName, slug: user.slug } : undefined
+          }
+          showComments={false}
+          onClose={() => setPreview(null)}
+          onShowComments={() => setPreview(null)}
+        />
+      ) : null}
     </div>
   );
 }

@@ -31,6 +31,23 @@ export async function recordArticleRead(userId: string, articleId: string) {
   });
 }
 
+export async function saveReadingProgress(userId: string, articleId: string, progress: number) {
+  const article = await prisma.article.findUnique({
+    where: { id: articleId },
+    select: { status: true },
+  });
+  if (!article || article.status !== "published") {
+    throw new AppError(404, "Article not found", "ARTICLE_NOT_FOUND");
+  }
+  const clamped = Math.min(1, Math.max(0, progress));
+  await prisma.articleReadHistory.upsert({
+    where: { userId_articleId: { userId, articleId } },
+    create: { userId, articleId, progress: clamped, viewCount: 1 },
+    update: { progress: clamped },
+  });
+  return { progress: clamped };
+}
+
 export async function listReadingHistory(
   userId: string,
   options: { limit?: number; cursor?: string } = {},
@@ -101,6 +118,7 @@ export async function listReadingHistory(
         publishedAt: row.article.publishedAt,
         lastViewedAt: row.lastViewedAt,
         viewCount: row.viewCount,
+        progress: row.progress,
         author: author
           ? { displayName: author.displayName, slug: author.slug }
           : undefined,

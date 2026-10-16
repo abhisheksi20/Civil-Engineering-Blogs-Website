@@ -12,9 +12,9 @@ type AlertBannerProps = {
 };
 
 const variantStyles = {
-  error: "border-red-200 bg-red-50 text-red-900",
-  warning: "border-amber-200 bg-amber-50 text-amber-950",
-  info: "border-neutral-200 bg-neutral-50 text-neutral-800",
+  error: "border-danger-border bg-danger-bg text-danger-text",
+  warning: "border-warning-border bg-warning-bg text-warning-text",
+  info: "border-line bg-hover text-ink",
 };
 
 export function AlertBanner({

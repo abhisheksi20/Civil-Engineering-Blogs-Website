@@ -7,6 +7,7 @@ import {
 import {
   createArticleSchema,
   createCommentSchema,
+  deleteAccountSchema,
   emailVerificationRequestSchema,
   loginSchema,
   registerSchema,
@@ -130,6 +131,66 @@ describe("createArticleSchema", () => {
     });
     expect(result.success).toBe(true);
   });
+
+  it("accepts a series title with a part number", () => {
+    const result = createArticleSchema.safeParse({
+      title: "My Article Title",
+      content: validContent,
+      domains: ["structural"],
+      seriesTitle: "Bridge design",
+      seriesPart: 2,
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects a series title without a part number", () => {
+    const result = createArticleSchema.safeParse({
+      title: "My Article Title",
+      content: validContent,
+      domains: ["structural"],
+      seriesTitle: "Bridge design",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects a part number without a series title", () => {
+    const result = createArticleSchema.safeParse({
+      title: "My Article Title",
+      content: validContent,
+      domains: ["structural"],
+      seriesPart: 2,
+    });
+    expect(result.success).toBe(false);
+  });
+  it("rejects a series title past the length limit", () => {
+    const result = createArticleSchema.safeParse({
+      title: "My Article Title",
+      content: validContent,
+      domains: ["structural"],
+      seriesTitle: "x".repeat(121),
+      seriesPart: 1,
+    });
+    expect(result.success).toBe(false);
+  });
+});
+
+describe("deleteAccountSchema", () => {
+  it("accepts an email", () => {
+    const result = deleteAccountSchema.safeParse({ email: "writer@example.com" });
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects an empty email", () => {
+    const result = deleteAccountSchema.safeParse({ email: "   " });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects an email past the length limit", () => {
+    const result = deleteAccountSchema.safeParse({
+      email: `${"a".repeat(250)}@example.com`,
+    });
+    expect(result.success).toBe(false);
+  });
 });
 
 describe("createCommentSchema", () => {
@@ -165,5 +226,20 @@ describe("articleListQuerySchema", () => {
   it("coerces status filter", () => {
     const result = articleListQuerySchema.parse({ status: "draft" });
     expect(result.status).toBe("draft");
+  });
+
+  it("accepts a feed sort", () => {
+    const result = articleListQuerySchema.parse({ sort: "trending" });
+    expect(result.sort).toBe("trending");
+  });
+
+  it("accepts following as a feed sort", () => {
+    const result = articleListQuerySchema.parse({ sort: "following" });
+    expect(result.sort).toBe("following");
+  });
+
+  it("rejects an unknown feed sort", () => {
+    const result = articleListQuerySchema.safeParse({ sort: "popular" });
+    expect(result.success).toBe(false);
   });
 });

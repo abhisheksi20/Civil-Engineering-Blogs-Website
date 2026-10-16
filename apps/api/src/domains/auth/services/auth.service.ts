@@ -119,6 +119,68 @@ export async function getUserBySessionId(sessionId: string) {
   return sanitizeUser(user);
 }
 
+export async function deleteAccount(userId: string, email: string) {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) throw new AppError(404, "Account not found", "NOT_FOUND");
+  if (user.email.toLowerCase() !== email.trim().toLowerCase()) {
+    throw new AppError(400, "That email does not match this account.", "EMAIL_MISMATCH");
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`
+      WITH RECURSIVE doomed AS (
+        SELECT id, article_id, parent_id FROM comments WHERE author_id = ${userId}
+        UNION
+        SELECT c.id, c.article_id, c.parent_id
+        FROM comments c
+        INNER JOIN doomed d ON c.parent_id = d.id
+      )
+      UPDATE articles AS a
+      SET comment_count = GREATEST(0, a.comment_count - doomed_counts.n)
+      FROM (
+        SELECT article_id, COUNT(*)::int AS n
+        FROM doomed
+        GROUP BY article_id
+      ) AS doomed_counts
+      WHERE a.id = doomed_counts.article_id
+        AND a.author_id <> ${userId}
+    `;
+    await tx.$executeRaw`
+      WITH RECURSIVE doomed AS (
+        SELECT id, parent_id FROM comments WHERE author_id = ${userId}
+        UNION
+        SELECT c.id, c.parent_id
+        FROM comments c
+        INNER JOIN doomed d ON c.parent_id = d.id
+      )
+      UPDATE comments AS parent
+      SET reply_count = GREATEST(0, parent.reply_count - counts.n)
+      FROM (
+        SELECT parent_id, COUNT(*)::int AS n
+        FROM doomed
+        WHERE parent_id IS NOT NULL
+        GROUP BY parent_id
+      ) AS counts
+      WHERE parent.id = counts.parent_id
+        AND NOT EXISTS (SELECT 1 FROM doomed WHERE doomed.id = parent.id)
+    `;
+    await tx.$executeRaw`
+      UPDATE articles AS a
+      SET like_count = GREATEST(0, a.like_count - like_counts.n)
+      FROM (
+        SELECT article_id, COUNT(*)::int AS n
+        FROM likes
+        WHERE user_id = ${userId}
+        GROUP BY article_id
+      ) AS like_counts
+      WHERE a.id = like_counts.article_id
+        AND a.author_id <> ${userId}
+    `;
+    await tx.emailVerificationChallenge.deleteMany({ where: { email: user.email } });
+    await tx.user.delete({ where: { id: userId } });
+  });
+}
+
 export function sanitizeUser(user: User) {
   return {
     id: user.id,

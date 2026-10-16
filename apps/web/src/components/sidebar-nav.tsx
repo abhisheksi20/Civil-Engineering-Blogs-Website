@@ -23,8 +23,8 @@ function sidebarLinkClass(active: boolean) {
   return cn(
     "block rounded-md px-2.5 py-2 text-sm transition-colors sm:py-1.5",
     active
-      ? "bg-neutral-900 text-white hover:bg-neutral-800 hover:text-white"
-      : "text-neutral-600 hover:bg-neutral-900 hover:text-white",
+      ? "bg-primary text-primary-foreground hover:bg-primary-hover hover:text-primary-foreground"
+      : "text-ink-muted hover:bg-primary hover:text-primary-foreground",
   );
 }
 
@@ -39,9 +39,21 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
   const loaded = useAuthStore((s) => s.loaded);
   const activeDomain = pathname === "/" ? searchParams.get("domain") : null;
   const onHomeFeed = pathname === "/";
-
+  const activeSort = onHomeFeed ? searchParams.get("sort") : null;
+  const activeQuery = onHomeFeed ? searchParams.get("q") : null;
   const [following, setFollowing] = useState<FollowedUser[]>([]);
   const [followingLoaded, setFollowingLoaded] = useState(false);
+
+  function topicHref(domain?: string): string {
+    const params = new URLSearchParams();
+    if (domain) params.set("domain", domain);
+    if (activeQuery) params.set("q", activeQuery);
+    if (activeSort === "trending" || activeSort === "all" || activeSort === "following") {
+      params.set("sort", activeSort);
+    }
+    const query = params.toString();
+    return query ? `/?${query}` : "/";
+  }
 
   useEffect(() => {
     if (!loaded || !user) {
@@ -68,13 +80,13 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
   return (
     <nav className="space-y-6" aria-label="Feed and topics">
       <div>
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
           Feed
         </h2>
         <ul className="mt-2 space-y-0.5">
           <li>
             <Link
-              href="/"
+              href={topicHref()}
               onClick={onNavigate}
               className={sidebarLinkClass(onHomeFeed && !activeDomain)}
             >
@@ -85,14 +97,14 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
       </div>
 
       <div>
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
           Topics
         </h2>
         <ul className="scrollbar-subtle mt-2 max-h-[min(50vh,20rem)] space-y-0.5 overflow-y-auto pr-1 lg:max-h-[min(50vh,20rem)]">
           {CIVIL_DOMAINS.map((domain) => (
             <li key={domain}>
               <Link
-                href={`/?domain=${domain}`}
+                href={topicHref(domain)}
                 onClick={onNavigate}
                 className={sidebarLinkClass(activeDomain === domain)}
               >
@@ -105,13 +117,13 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
 
       {loaded && user ? (
         <div>
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
             Following
           </h2>
           {!followingLoaded ? (
-            <p className="mt-2 text-sm text-neutral-500">Loading…</p>
+            <p className="mt-2 text-sm text-ink-muted">Loading…</p>
           ) : following.length === 0 ? (
-            <p className="mt-2 text-sm leading-snug text-neutral-500">
+            <p className="mt-2 text-sm leading-snug text-ink-muted">
               Follow authors from articles to see them here.
             </p>
           ) : (

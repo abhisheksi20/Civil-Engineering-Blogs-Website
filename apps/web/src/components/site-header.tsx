@@ -2,6 +2,7 @@ import { PenLine } from "lucide-react";
 import Link from "next/link";
 import { MobileNavMenuButton } from "@/components/mobile-nav-provider";
 import { SiteNav } from "@/components/site-nav";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { WhatsNewPopover } from "@/components/whats-new-popover";
 import { cn } from "@/lib/utils";
 
@@ -9,8 +10,8 @@ export function SiteHeader() {
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 w-full border-b border-neutral-200",
-        "bg-white/95 backdrop-blur-sm supports-[backdrop-filter]:bg-white/90",
+        "sticky top-0 z-40 w-full border-b border-line",
+        "bg-surface/95 backdrop-blur-sm supports-[backdrop-filter]:bg-surface/90",
       )}
     >
       <div
@@ -23,8 +24,8 @@ export function SiteHeader() {
         <Link
           href="/"
           className={cn(
-            "min-w-0 shrink font-serif text-xl tracking-tight text-neutral-900 sm:text-2xl",
-            "transition-colors hover:text-neutral-700",
+            "min-w-0 shrink font-serif text-xl tracking-tight text-ink sm:text-2xl",
+            "transition-colors hover:text-ink-soft",
           )}
         >
           CivBlogs
@@ -34,12 +35,13 @@ export function SiteHeader() {
             href="/write"
             className={cn(
               "inline-flex size-9 items-center justify-center rounded-full lg:hidden",
-              "bg-neutral-900 text-white hover:bg-neutral-800 hover:text-white",
+              "bg-primary text-primary-foreground hover:bg-primary-hover hover:text-primary-foreground",
             )}
             aria-label="Write"
           >
             <PenLine className="size-4" aria-hidden />
           </Link>
+          <ThemeToggle />
           <WhatsNewPopover />
           <SiteNav />
         </div>

@@ -82,6 +82,7 @@ async function proxyRequest(request: NextRequest, pathSegments: string[]) {
   const isAuthLogin = path === "auth/login" && request.method === "POST";
   const isAuthRegister = path === "auth/register" && request.method === "POST";
   const isAuthLogout = path === "auth/logout" && request.method === "POST";
+  const isAccountDelete = path === "auth/account" && request.method === "DELETE";
 
   let responseBody: ArrayBuffer | null = bodyBuffer;
 
@@ -130,7 +131,7 @@ async function proxyRequest(request: NextRequest, pathSegments: string[]) {
     }
   }
 
-  if (isAuthLogout && upstream.ok) {
+  if ((isAuthLogout || isAccountDelete) && upstream.ok) {
     appendClearSessionCookie(response.headers);
   }
 

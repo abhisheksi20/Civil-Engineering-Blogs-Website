@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z, type RefinementCtx } from "zod";
 import {
   AUTH_DISPLAY_NAME_MAX_LENGTH,
   AUTH_DISPLAY_NAME_MIN_LENGTH,
@@ -117,7 +117,11 @@ export const updateProfileSchema = z.object({
 
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 
-export const createArticleSchema = z.object({
+export const SERIES_TITLE_MAX_LENGTH = 120;
+export const SERIES_PART_MIN = 1;
+export const SERIES_PART_MAX = 99;
+
+const articleWriteSchema = z.object({
   title: z.string().trim().min(3).max(200),
   subtitle: z.string().trim().max(300).optional(),
   content: tipTapDocSchema,
@@ -126,15 +130,58 @@ export const createArticleSchema = z.object({
   contentType: contentTypeSchema.default("article"),
   coverImage: mediaAssetSchema.optional(),
   status: z.enum(["draft", "published"]).default("draft"),
+  seriesTitle: z.string().trim().max(SERIES_TITLE_MAX_LENGTH).optional(),
+  seriesPart: z.number().int().min(SERIES_PART_MIN).max(SERIES_PART_MAX).optional(),
 });
+
+function refineSeries(
+  value: { seriesTitle?: string; seriesPart?: number },
+  ctx: RefinementCtx,
+) {
+  const title = value.seriesTitle?.trim() ?? "";
+  if (title && value.seriesPart == null) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Add a part number for this series.",
+      path: ["seriesPart"],
+    });
+  }
+  if (!title && value.seriesPart != null) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Add a series title for this part.",
+      path: ["seriesTitle"],
+    });
+  }
+}
+
+export const createArticleSchema = articleWriteSchema.superRefine(refineSeries);
 
 export type CreateArticleInput = z.infer<typeof createArticleSchema>;
 
-export const updateArticleSchema = createArticleSchema.partial().extend({
-  status: z.enum(["draft", "published"]).optional(),
-});
+export const updateArticleSchema = articleWriteSchema
+  .partial()
+  .extend({
+    status: z.enum(["draft", "published"]).optional(),
+  })
+  .superRefine(refineSeries);
 
 export type UpdateArticleInput = z.infer<typeof updateArticleSchema>;
+
+export const deleteAccountSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .min(1, "Email is required")
+    .max(AUTH_EMAIL_MAX_LENGTH, `Email must be at most ${AUTH_EMAIL_MAX_LENGTH} characters`)
+    .email("Enter a valid email"),
+});
+
+export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;
+
+export const articleFeedSortSchema = z.enum(["latest", "trending", "all", "following"]);
+
+export type ArticleFeedSort = z.infer<typeof articleFeedSortSchema>;
 
 export const articleListQuerySchema = z.object({
   q: z.string().trim().max(200).optional(),
@@ -143,6 +190,7 @@ export const articleListQuerySchema = z.object({
   contentType: contentTypeSchema.optional(),
   authorId: z.string().optional(),
   status: articleStatusSchema.optional(),
+  sort: articleFeedSortSchema.optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
@@ -194,3 +242,9 @@ export const readingHistoryQuerySchema = z.object({
 });
 
 export type ReadingHistoryQuery = z.infer<typeof readingHistoryQuerySchema>;
+
+export const readingProgressSchema = z.object({
+  progress: z.number().min(0).max(1),
+});
+
+export type ReadingProgressInput = z.infer<typeof readingProgressSchema>;

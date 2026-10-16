@@ -1,16 +1,76 @@
 @import "tailwindcss";
 
+/* Light is the default. `.dark` on <html> swaps the same tokens. */
 :root {
+  color-scheme: light;
   --bg: #ffffff;
   --surface: #ffffff;
   --ink: #0a0a0a;
+  --ink-soft: #404040;
   --ink-muted: #6b6b6b;
   --line: #e5e5e5;
   --hover: #f5f5f5;
-  --chip: #f0f0f0;
+  --chip: #e5e5e5;
+  --primary: #171717;
+  --primary-hover: #262626;
+  --primary-foreground: #ffffff;
+  --progress: #0a0a0a;
+  --progress-track: #8f8f8f;
   --danger: #b91c1c;
-  /* Set by next/font on <html> when using IBM Plex Sans trial */
+  --tone-danger-bg: #fef2f2;
+  --tone-danger-border: #fecaca;
+  --tone-danger-text: #7f1d1d;
+  --tone-warning-bg: #fffbeb;
+  --tone-warning-border: #fde68a;
+  --tone-warning-text: #78350f;
   --font-sans: "IBM Plex Sans", "Segoe UI", sans-serif;
+}
+
+html.dark {
+  color-scheme: dark;
+  --bg: #0a0a0a;
+  --surface: #141414;
+  --ink: #f5f5f5;
+  --ink-soft: #d4d4d4;
+  --ink-muted: #a3a3a3;
+  --line: #2e2e2e;
+  --hover: #1f1f1f;
+  --chip: #2a2a2a;
+  --primary: #f5f5f5;
+  --primary-hover: #e5e5e5;
+  --primary-foreground: #0a0a0a;
+  --progress: #c6ff3d;
+  --progress-track: #5c5c5c;
+  --danger: #fca5a5;
+  --tone-danger-bg: #3f1515;
+  --tone-danger-border: #7f1d1d;
+  --tone-danger-text: #fecaca;
+  --tone-warning-bg: #3b2a0a;
+  --tone-warning-border: #92400e;
+  --tone-warning-text: #fde68a;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-hover: var(--hover);
+  --color-chip: var(--chip);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-progress: var(--progress);
+  --color-progress-track: var(--progress-track);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--tone-danger-bg);
+  --color-danger-border: var(--tone-danger-border);
+  --color-danger-text: var(--tone-danger-text);
+  --color-warning-bg: var(--tone-warning-bg);
+  --color-warning-border: var(--tone-warning-border);
+  --color-warning-text: var(--tone-warning-text);
 }
 
 @layer base {
@@ -63,21 +123,21 @@
 .tiptap .ProseMirror p {
   font-size: 1.125rem;
   line-height: 1.75;
-  color: #171717;
+  color: var(--ink);
 }
 
 .tiptap .ProseMirror h2 {
   margin-top: 1.75em;
   font-size: 1.75rem;
   font-weight: 600;
-  color: #0a0a0a;
+  color: var(--ink);
 }
 
 .tiptap .ProseMirror h3 {
   margin-top: 1.5em;
   font-size: 1.35rem;
   font-weight: 600;
-  color: #0a0a0a;
+  color: var(--ink);
 }
 
 .tiptap .ProseMirror ul,
@@ -96,21 +156,21 @@
 }
 
 .tiptap .ProseMirror blockquote {
-  border-left: 3px solid #d4d4d4;
+  border-left: 3px solid var(--line);
   padding-left: 1rem;
-  color: #525252;
+  color: var(--ink-muted);
   font-style: italic;
 }
 
 .tiptap .ProseMirror hr {
   border: none;
-  border-top: 1px solid #e5e5e5;
+  border-top: 1px solid var(--line);
   margin: 2rem 0;
 }
 
 .tiptap .ProseMirror a.tiptap-link,
 .tiptap .ProseMirror a {
-  color: #0a0a0a;
+  color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -137,6 +197,89 @@
   min-height: 0;
 }
 
+.reading-prose[data-reading-size="sm"] {
+  --reading-font: 1rem;
+}
+
+.reading-prose[data-reading-size="md"] {
+  --reading-font: 1.125rem;
+}
+
+.reading-prose[data-reading-size="lg"] {
+  --reading-font: 1.25rem;
+}
+
+.reading-prose .tiptap .ProseMirror p,
+.reading-prose .tiptap .ProseMirror li {
+  font-size: var(--reading-font);
+  line-height: 1.8;
+}
+
+.reading-prose .tiptap .ProseMirror h2,
+.reading-prose .tiptap .ProseMirror h3 {
+  scroll-margin-top: 1.5rem;
+}
+
+@layer components {
+  .heading-anchor {
+    margin-right: 0.4rem;
+    color: var(--ink-muted);
+    font-family: var(--font-sans);
+    font-size: 0.85em;
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .heading-anchor:hover {
+    color: var(--ink);
+  }
+
+  .callout {
+    margin: 1.25rem 0;
+    border: 1px solid var(--line);
+    border-left-width: 3px;
+    border-radius: 0.5rem;
+    background: var(--hover);
+    padding: 0.75rem 1rem 0.9rem;
+  }
+
+  .callout-label {
+    display: block;
+    margin-bottom: 0.35rem;
+    color: var(--ink-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .callout-body > * + * {
+    margin-top: 0.75rem;
+  }
+
+  .callout-code {
+    background: var(--surface);
+  }
+
+  .callout-code .callout-body {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.92em;
+  }
+
+  html.dark .callout-code {
+    border-left-color: var(--progress);
+  }
+
+  .callout-example {
+    background: var(--tone-warning-bg);
+    border-color: var(--tone-warning-border);
+  }
+
+  .callout-example .callout-label {
+    color: var(--tone-warning-text);
+  }
+}
+
 /* Sonner — match CivBlogs neutral / alert surfaces (not default saturated richColors) */
 @layer components {
   [data-sonner-toaster] {
@@ -150,12 +293,12 @@
     --info-bg: var(--hover);
     --info-border: var(--line);
     --info-text: var(--ink);
-    --warning-bg: #fffbeb;
-    --warning-border: #fde68a;
-    --warning-text: #78350f;
-    --error-bg: #fef2f2;
-    --error-border: #fecaca;
-    --error-text: #7f1d1d;
+    --warning-bg: var(--tone-warning-bg);
+    --warning-border: var(--tone-warning-border);
+    --warning-text: var(--tone-warning-text);
+    --error-bg: var(--tone-danger-bg);
+    --error-border: var(--tone-danger-border);
+    --error-text: var(--tone-danger-text);
   }
 
   [data-sonner-toaster] [data-sonner-toast] {
@@ -189,7 +332,7 @@
   .scrollbar-subtle {
     scrollbar-gutter: stable;
     scrollbar-width: thin;
-    scrollbar-color: #d4d4d4 transparent;
+    scrollbar-color: var(--chip) transparent;
   }
 
   .scrollbar-subtle::-webkit-scrollbar {
@@ -205,12 +348,12 @@
   .scrollbar-subtle::-webkit-scrollbar-thumb {
     border: 2px solid transparent;
     border-radius: 9999px;
-    background-color: #d4d4d4;
+    background-color: var(--chip);
     background-clip: padding-box;
   }
 
   .scrollbar-subtle::-webkit-scrollbar-thumb:hover {
-    background-color: #a3a3a3;
+    background-color: var(--ink-muted);
   }
 
   .scrollbar-subtle::-webkit-scrollbar-corner {

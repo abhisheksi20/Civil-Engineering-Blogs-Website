@@ -59,7 +59,7 @@ export function MobileNavProvider({ children }: { children: ReactNode }) {
       <div className="lg:hidden">
         <div
           className={cn(
-            "fixed inset-0 z-50 bg-neutral-900/40 transition-opacity",
+            "fixed inset-0 z-50 bg-ink/40 transition-opacity",
             open ? "opacity-100" : "pointer-events-none opacity-0",
           )}
           aria-hidden={!open}
@@ -72,12 +72,12 @@ export function MobileNavProvider({ children }: { children: ReactNode }) {
           aria-labelledby={titleId}
           className={cn(
             "fixed inset-y-0 left-0 z-50 flex w-[min(100vw-3rem,20rem)] flex-col",
-            "border-r border-neutral-200 bg-white shadow-xl transition-transform duration-200",
+            "border-r border-line bg-surface shadow-xl transition-transform duration-200",
             open ? "translate-x-0" : "-translate-x-full",
           )}
         >
-          <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3">
-            <p id={titleId} className="text-sm font-semibold text-neutral-900">
+          <div className="flex items-center justify-between border-b border-line px-4 py-3">
+            <p id={titleId} className="text-sm font-semibold text-ink">
               Browse
             </p>
             <button
@@ -85,7 +85,7 @@ export function MobileNavProvider({ children }: { children: ReactNode }) {
               onClick={close}
               className={cn(
                 "inline-flex size-9 items-center justify-center rounded-md",
-                "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900",
+                "text-ink-muted hover:bg-hover hover:text-ink",
               )}
               aria-label="Close menu"
             >
@@ -93,10 +93,10 @@ export function MobileNavProvider({ children }: { children: ReactNode }) {
             </button>
           </div>
           <div className="scrollbar-subtle flex-1 overflow-y-auto px-4 py-4">
-            <Suspense fallback={<p className="text-sm text-neutral-500">Loading…</p>}>
+            <Suspense fallback={<p className="text-sm text-ink-muted">Loading…</p>}>
               <SidebarNav onNavigate={close} />
             </Suspense>
-            <div className="mt-8 border-t border-neutral-200 pt-6">
+            <div className="mt-8 border-t border-line pt-6">
               <SiteNavMobilePanel onNavigate={close} />
             </div>
           </div>
@@ -115,7 +115,7 @@ export function MobileNavMenuButton() {
       onClick={toggle}
       className={cn(
         "inline-flex size-9 shrink-0 items-center justify-center rounded-md lg:hidden",
-        "text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900",
+        "text-ink-soft hover:bg-hover hover:text-ink",
       )}
       aria-expanded={open}
       aria-controls="mobile-nav-drawer"

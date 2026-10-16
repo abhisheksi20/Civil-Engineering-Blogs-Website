@@ -2,6 +2,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import {
   articleListQuerySchema,
   createArticleSchema,
+  readingProgressSchema,
   updateArticleSchema,
 } from "@civblogs/shared";
 import { z } from "zod";
@@ -15,7 +16,7 @@ import {
   updateArticle,
 } from "../services/articles.service.js";
 import { incrementArticleViews } from "../../analytics/services/analytics.service.js";
-import { recordArticleRead } from "../../reading-history/services/reading-history.service.js";
+import { recordArticleRead, saveReadingProgress } from "../../reading-history/services/reading-history.service.js";
 
 const slugParams = z.object({ slug: z.string().min(1) });
 const articleIdParams = z.object({ articleId: z.string().min(1) });
@@ -76,5 +77,13 @@ export async function listArticlesController(request: FastifyRequest, reply: Fas
     { ...query, authorId },
     request.currentUser?.id,
   );
+  return reply.send(result);
+}
+
+export async function saveReadingProgressController(request: FastifyRequest, reply: FastifyReply) {
+  const user = requireAuth(request, reply);
+  const { articleId } = parseParams(articleIdParams, request);
+  const body = parseBody(readingProgressSchema, request);
+  const result = await saveReadingProgress(user.id, articleId, body.progress);
   return reply.send(result);
 }

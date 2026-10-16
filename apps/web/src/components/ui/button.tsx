@@ -18,10 +18,11 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-neutral-900 text-white hover:bg-neutral-800",
+        default:
+          "bg-primary text-primary-foreground hover:bg-primary-hover hover:text-primary-foreground",
         outline:
-          "border border-neutral-200 bg-white text-neutral-900 hover:bg-neutral-100",
-        ghost: "text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900",
+          "border border-line bg-surface text-ink hover:bg-hover",
+        ghost: "text-ink-soft hover:bg-hover hover:text-ink",
       },
       size: {
         default: "h-10 px-4 py-2",

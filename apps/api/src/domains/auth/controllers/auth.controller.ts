@@ -1,5 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import {
+  deleteAccountSchema,
   emailVerificationPreviewQuerySchema,
   emailVerificationRequestSchema,
   loginSchema,
@@ -9,9 +10,11 @@ import { env } from "../../../config/env.js";
 import { parseBody, parseQuery } from "../../../shared/validation/parse.js";
 import { readDevEmailCode } from "../email-delivery.js";
 import { getSessionIdFromRequest } from "../auth-token.js";
+import { requireAuth } from "../auth.plugin.js";
 import {
   authenticateUser,
   createSession,
+  deleteAccount,
   destroySession,
   registerUser,
 } from "../services/auth.service.js";
@@ -62,6 +65,13 @@ export async function loginController(_request: FastifyRequest, reply: FastifyRe
 export async function logoutController(request: FastifyRequest, reply: FastifyReply) {
   const sessionId = getSessionIdFromRequest(request);
   if (sessionId) await destroySession(sessionId);
+  return reply.status(204).send();
+}
+
+export async function deleteAccountController(request: FastifyRequest, reply: FastifyReply) {
+  const user = requireAuth(request, reply);
+  const body = parseBody(deleteAccountSchema, request);
+  await deleteAccount(user.id, body.email);
   return reply.status(204).send();
 }
 

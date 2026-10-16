@@ -4,6 +4,7 @@ import { AlertBanner } from "@/components/ui/alert-banner";
 import { ProfileDrafts } from "@/components/profile-drafts";
 import { ProfilePublishedArticles } from "@/components/profile-published-articles";
 import { ProfileReadingHistory } from "@/components/profile-reading-history";
+import { DeleteAccount } from "@/components/delete-account";
 import { API_URL } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
@@ -55,21 +56,23 @@ export default async function ProfilePage({
 
   return (
     <div>
-      <h1 className="font-serif text-4xl text-neutral-900">{profile.user.displayName}</h1>
+      <h1 className="font-serif text-4xl text-ink">{profile.user.displayName}</h1>
       {profile.user.headline ? (
-        <p className="mt-2 text-lg text-neutral-500">{profile.user.headline}</p>
+        <p className="mt-2 text-lg text-ink-muted">{profile.user.headline}</p>
       ) : null}
-      {profile.user.bio ? <p className="mt-4 text-neutral-800">{profile.user.bio}</p> : null}
+      {profile.user.bio ? <p className="mt-4 text-ink">{profile.user.bio}</p> : null}
 
-      <h2 className="mt-10 font-serif text-2xl text-neutral-900">Published articles</h2>
+      <h2 className="mt-10 font-serif text-2xl text-ink">Published articles</h2>
       <ProfilePublishedArticles profileSlug={slug} items={articles.items} />
 
       <ProfileDrafts profileSlug={slug} />
 
       <ProfileReadingHistory profileSlug={slug} />
 
+      <DeleteAccount profileSlug={slug} />
+
       <p className="mt-6 text-sm">
-        <Link href="/" className="text-neutral-900 underline">
+        <Link href="/" className="text-ink underline">
           Back to feed
         </Link>
       </p>

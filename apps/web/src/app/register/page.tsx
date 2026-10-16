@@ -22,7 +22,7 @@ import { syncAuthFromSession } from "@/lib/auth-client";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useAuthStore, type AuthUser } from "@/stores/auth-store";
 
-const fieldClass = "mt-1 h-10 w-full rounded-md border border-neutral-200 px-3";
+const fieldClass = "mt-1 h-10 w-full rounded-md border border-line bg-bg px-3 text-ink";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -119,17 +119,17 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md rounded-xl border border-neutral-200 bg-white p-6">
+    <div className="mx-auto max-w-md rounded-xl border border-line bg-surface p-6">
       <h1 className="font-serif text-3xl">Join CivBlogs</h1>
-      <p className="mt-2 text-sm text-neutral-500">
+      <p className="mt-2 text-sm text-ink-muted">
         Already have an account?{" "}
-        <Link href="/login" className="text-neutral-900 underline">
+        <Link href="/login" className="text-ink underline">
           Sign in
         </Link>
       </p>
-      <p className="mt-2 text-sm text-neutral-500">
+      <p className="mt-2 text-sm text-ink-muted">
         Creating an account stores your email so we can send a verification code. Read the{" "}
-        <Link href="/privacy" className="text-neutral-900 underline">
+        <Link href="/privacy" className="text-ink underline">
           privacy notice
         </Link>
         .
@@ -175,9 +175,9 @@ export default function RegisterPage() {
           </>
         ) : (
           <>
-            <p className="text-sm text-neutral-600">
+            <p className="text-sm text-ink-muted">
               Enter the {AUTH_EMAIL_CODE_LENGTH}-digit code sent to{" "}
-              <span className="font-medium text-neutral-900">{email}</span>. It expires in 10
+              <span className="font-medium text-ink">{email}</span>. It expires in 10
               minutes.
             </p>
             <label className="block text-sm">
@@ -199,12 +199,12 @@ export default function RegisterPage() {
         )}
         {error ? <AlertBanner message={error} variant="error" /> : null}
         {step === "details" ? (
-          <Button type="submit" loading={loading} className="w-full hover:text-white">
+          <Button type="submit" loading={loading} className="w-full hover:text-primary-foreground">
             Send verification code
           </Button>
         ) : (
           <>
-            <Button type="submit" loading={loading} className="w-full hover:text-white">
+            <Button type="submit" loading={loading} className="w-full hover:text-primary-foreground">
               Create account
             </Button>
             <Button
@@ -218,7 +218,7 @@ export default function RegisterPage() {
             </Button>
             <button
               type="button"
-              className="w-full text-sm text-neutral-900 underline"
+              className="w-full text-sm text-ink underline"
               onClick={() => {
                 setStep("details");
                 setCode("");

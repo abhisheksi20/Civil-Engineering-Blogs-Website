@@ -5,10 +5,12 @@ import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import type { TipTapDoc } from "@civblogs/shared";
+import type { CalloutKind, TipTapDoc } from "@civblogs/shared";
 import { isSafeHref } from "@civblogs/shared";
+import { Callout } from "@/components/callout-extension";
 import {
   Bold,
+  Code,
   Heading2,
   Heading3,
   ImageIcon,
@@ -19,6 +21,8 @@ import {
   Loader2,
   Minus,
   Quote,
+  Sigma,
+  StickyNote,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -80,8 +84,8 @@ function ToolbarButton({
         "inline-flex h-8 w-8 items-center justify-center rounded-md text-sm transition-colors",
         "disabled:cursor-not-allowed disabled:opacity-40",
         active
-          ? "bg-neutral-900 text-white hover:bg-neutral-800 hover:text-white"
-          : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900",
+          ? "bg-primary text-primary-foreground hover:bg-primary-hover hover:text-primary-foreground"
+          : "text-ink-muted hover:bg-hover hover:text-ink",
       )}
     >
       {children}
@@ -181,11 +185,34 @@ function EditorToolbar({
     }
   }
 
+  function setCallout(kind: CalloutKind) {
+    if (editor.isActive("callout", { kind })) {
+      editor.chain().focus().lift("callout").run();
+      return;
+    }
+    if (editor.isActive("callout")) {
+      editor.chain().focus().updateAttributes("callout", { kind }).run();
+      return;
+    }
+    const wrapped = editor.chain().focus().wrapIn("callout", { kind }).run();
+    if (!wrapped) {
+      editor
+        .chain()
+        .focus()
+        .insertContent({
+          type: "callout",
+          attrs: { kind },
+          content: [{ type: "paragraph" }],
+        })
+        .run();
+    }
+  }
+
   return (
     <div
       className={cn(
         "sticky top-[57px] z-30 flex flex-wrap items-center gap-0.5",
-        "border-b border-neutral-200 bg-white/95 px-2 py-1.5 backdrop-blur",
+        "border-b border-line bg-surface/95 px-2 py-1.5 backdrop-blur",
       )}
     >
       <ToolbarButton
@@ -236,6 +263,27 @@ function EditorToolbar({
         onClick={() => editor.chain().focus().toggleBlockquote().run()}
       >
         <Quote className="h-4 w-4" />
+      </ToolbarButton>
+      <ToolbarButton
+        label="Note"
+        active={editor.isActive("callout", { kind: "note" })}
+        onClick={() => setCallout("note")}
+      >
+        <StickyNote className="h-4 w-4" />
+      </ToolbarButton>
+      <ToolbarButton
+        label="Code"
+        active={editor.isActive("callout", { kind: "code" })}
+        onClick={() => setCallout("code")}
+      >
+        <Code className="h-4 w-4" />
+      </ToolbarButton>
+      <ToolbarButton
+        label="Example"
+        active={editor.isActive("callout", { kind: "example" })}
+        onClick={() => setCallout("example")}
+      >
+        <Sigma className="h-4 w-4" />
       </ToolbarButton>
       <ToolbarButton
         label="Divider"
@@ -298,6 +346,7 @@ export function ArticleEditor({ value, onChange, editable = true, onError }: Pro
       Placeholder.configure({
         placeholder: "Tell your story…",
       }),
+      Callout,
     ],
     content: value ?? { type: "doc", content: [{ type: "paragraph" }] },
     editable,
@@ -322,7 +371,7 @@ export function ArticleEditor({ value, onChange, editable = true, onError }: Pro
   }
 
   return (
-    <div className="border-y border-neutral-200 bg-white">
+    <div className="border-y border-line bg-surface">
       <EditorToolbar editor={editor} onError={onError} />
       <EditorContent
         editor={editor}
