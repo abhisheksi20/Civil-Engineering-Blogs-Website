@@ -10,7 +10,7 @@ const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 const CSRF_EXEMPT_API = new Set(["auth/login", "auth/register"]);
 
-const PROTECTED_PREFIXES = ["/write", "/bookmarks"];
+const PROTECTED_PREFIXES = ["/write", "/bookmarks", "/feedback"];
 
 function generateCsrfToken(): string {
   const bytes = new Uint8Array(32);

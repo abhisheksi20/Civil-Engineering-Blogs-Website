@@ -190,7 +190,7 @@ Draft articles: **author** only (404 to others). Published: public.
 3. **401 after sign-in** — Check BFF `API_URL` and API health; confirm `Set-Cookie` on login in Network tab (Application → Cookies → `civblogs_session`, HttpOnly).
 4. **401 on save** — Session expired or revoked; sign in again.
 5. **API `currentUser` always null** — Auth plugin must use `fastify-plugin`; restart API after auth changes.
-6. **Verification email never arrives** — Brevo returns 401 when the API's public IP is not authorized. In Brevo open Security → Authorized IPs and allow that IP. `MAIL_FROM` must also be a verified sender. `example.com` addresses skip Brevo on purpose.
+6. **Verification email never arrives** — The reader sees “We could not send the email. Please try again in a few minutes.” The API log records the mail-provider status. A 401 that mentions an unrecognised IP means the server address is not allowed: in Brevo open Security → Authorized IPs and allow that IP. `MAIL_FROM` must also be a verified sender. `example.com` addresses skip Brevo on purpose.
 
 ---
 

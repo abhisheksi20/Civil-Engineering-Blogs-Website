@@ -4,9 +4,11 @@ import {
   AUTH_EMAIL_MAX_LENGTH,
   AUTH_PASSWORD_MAX_LENGTH,
 } from "./auth-limits.js";
+import { FEEDBACK_MESSAGE_MAX_LENGTH } from "./feedback.js";
 import {
   createArticleSchema,
   createCommentSchema,
+  createFeedbackSchema,
   deleteAccountSchema,
   emailVerificationRequestSchema,
   loginSchema,
@@ -211,6 +213,50 @@ describe("createCommentSchema", () => {
     const result = createCommentSchema.safeParse({
       body: "Reply",
       parentId: "not-a-cuid",
+    });
+    expect(result.success).toBe(false);
+  });
+});
+
+describe("createFeedbackSchema", () => {
+  it("accepts a suggestion", () => {
+    const result = createFeedbackSchema.safeParse({
+      kind: "suggestion",
+      message: "Add a print view.",
+      page: "reading",
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects an empty message", () => {
+    const result = createFeedbackSchema.safeParse({
+      kind: "bug",
+      message: "   ",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects a message past the length limit", () => {
+    const result = createFeedbackSchema.safeParse({
+      kind: "bug",
+      message: "x".repeat(FEEDBACK_MESSAGE_MAX_LENGTH + 1),
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects a page that is not in the list", () => {
+    const result = createFeedbackSchema.safeParse({
+      kind: "bug",
+      message: "The search box failed.",
+      page: "https://example.com",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects a missing page", () => {
+    const result = createFeedbackSchema.safeParse({
+      kind: "bug",
+      message: "The search box failed.",
     });
     expect(result.success).toBe(false);
   });

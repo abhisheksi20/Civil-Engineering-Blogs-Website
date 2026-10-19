@@ -12,7 +12,7 @@ export default function PrivacyPage() {
   return (
     <article className="max-w-2xl text-ink">
       <h1 className="font-serif text-4xl text-ink">Privacy</h1>
-      <p className="mt-3 text-sm text-ink-muted">Last updated 16 October 2026</p>
+      <p className="mt-3 text-sm text-ink-muted">Last updated 19 October 2026</p>
       <p className="mt-6 leading-relaxed">
         CivBlogs is a place to write and read civil engineering articles. This page explains
         what information the site handles, why, and how to reach us. An email address is
@@ -47,6 +47,11 @@ export default function PrivacyPage() {
         <li>
           <span className="font-medium text-ink">Reports.</span> If you report an
           article or comment, we store the report so it can be reviewed.
+        </li>
+        <li>
+          <span className="font-medium text-ink">Feedback.</span> A bug or suggestion
+          you send is emailed to {CONTACT_EMAIL} with your account email so we can reply.
+          That message is not stored in the site database.
         </li>
       </ul>
 
@@ -90,8 +95,8 @@ export default function PrivacyPage() {
       <ul className="mt-4 list-disc space-y-2 pl-5 leading-relaxed">
         <li>
           <span className="font-medium text-ink">Brevo</span> sends the verification
-          email. Brevo receives the recipient address and the message, which contains the
-          code.
+          email and forwards feedback to {CONTACT_EMAIL}. Brevo receives the recipient
+          address and the message.
         </li>
         <li>
           <span className="font-medium text-ink">Cloudinary</span> stores images you

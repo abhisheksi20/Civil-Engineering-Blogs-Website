@@ -27,7 +27,7 @@ function assertAllowedArticleMedia(content: TipTapDoc, coverImage?: MediaAsset |
   if (invalid.length > 0) {
     throw new AppError(
       400,
-      "Inline images must be uploaded through CivBlogs (Cloudinary).",
+      "Add pictures with the picture button in the editor.",
       "INVALID_IMAGE_URL",
     );
   }
@@ -35,7 +35,7 @@ function assertAllowedArticleMedia(content: TipTapDoc, coverImage?: MediaAsset |
   if (coverImage?.url && !isCloudinaryDeliveryUrl(coverImage.url, cloudName)) {
     throw new AppError(
       400,
-      "Cover image must be uploaded through CivBlogs (Cloudinary).",
+      "The cover picture has to be one added on this site.",
       "INVALID_IMAGE_URL",
     );
   }

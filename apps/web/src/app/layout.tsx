@@ -25,7 +25,12 @@ const themeBoot = `(function(){try{var k="civblogs-theme";var t=localStorage.get
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={ibmPlexSans.variable} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={ibmPlexSans.variable}
+      data-palette="harmony"
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBoot }} />
       </head>

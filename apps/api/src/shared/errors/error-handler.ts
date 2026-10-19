@@ -1,7 +1,7 @@
 import type { FastifyError, FastifyReply, FastifyRequest } from "fastify";
 import { ZodError } from "zod";
 import { env } from "../../config/env.js";
-import { isAppError } from "./app-error.js";
+import { isAppError, isServiceError } from "./app-error.js";
 
 export function errorHandler(
   error: FastifyError | Error,
@@ -19,11 +19,15 @@ export function errorHandler(
   }
 
   if (isAppError(error)) {
+    if (isServiceError(error)) {
+      console.error(error.code, error.logDetail);
+    }
     return reply.status(error.statusCode).send({
       error: {
         code: error.code ?? "APP_ERROR",
         message: error.message,
-        details: env.NODE_ENV === "production" ? undefined : error.details,
+        details:
+          env.NODE_ENV === "production" || isServiceError(error) ? undefined : error.details,
       },
     });
   }

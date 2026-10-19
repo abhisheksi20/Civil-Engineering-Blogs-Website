@@ -41,16 +41,16 @@ function postCloudinaryWithProgress(
       try {
         data = JSON.parse(xhr.responseText) as CloudinaryUploadResponse;
       } catch {
-        reject(new Error("Image upload failed"));
+        reject(new Error("The picture could not be added. Try again."));
         return;
       }
       if (xhr.status >= 200 && xhr.status < 300) {
         resolve(data);
         return;
       }
-      reject(new Error(data.error?.message ?? "Image upload failed"));
+      reject(new Error("The picture could not be added. Try again."));
     });
-    xhr.addEventListener("error", () => reject(new Error("Image upload failed")));
+    xhr.addEventListener("error", () => reject(new Error("The picture could not be added. Try again.")));
     xhr.addEventListener("abort", () => reject(new Error("Upload cancelled")));
     xhr.open("POST", url);
     xhr.send(body);
@@ -74,12 +74,13 @@ export async function uploadImageToCloudinary(
   try {
     signaturePayload = await apiFetch<{ upload: UploadSignature }>("/api/media/signature");
   } catch (err) {
-    if (err instanceof ApiError && (err.status === 503 || err.code === "MEDIA_NOT_CONFIGURED")) {
-      throw new Error(
-        "Image uploads are not configured. Add Cloudinary credentials to the API .env.",
-      );
+    if (err instanceof ApiError && err.code === "MEDIA_UNAVAILABLE") {
+      throw new Error(err.message);
     }
-    throw err instanceof Error ? err : new Error("Could not get upload signature");
+    if (err instanceof ApiError && err.status < 500) {
+      throw err;
+    }
+    throw new Error("The picture could not be added. Try again.");
   }
 
   const { upload } = signaturePayload;
@@ -114,7 +115,7 @@ export async function uploadImageToCloudinary(
   });
 
   if (!data.secure_url) {
-    throw new Error(data.error?.message ?? "Image upload failed");
+    throw new Error("The picture could not be added. Try again.");
   }
 
   return data.secure_url;

@@ -1,6 +1,6 @@
 "use client";
 
-import { Bookmark, LogIn, LogOut, PenLine, User, UserPlus } from "lucide-react";
+import { Bookmark, LogIn, LogOut, MessageSquare, PenLine, User, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api";
@@ -50,6 +50,10 @@ export function SiteNavMobilePanel({ onNavigate }: SiteNavMobilePanelProps) {
             <Bookmark className={iconNav} aria-hidden />
             Saved
           </Link>
+          <Link href="/feedback" onClick={onNavigate} className={mobilePanelLink}>
+            <MessageSquare className={iconNav} aria-hidden />
+            Tell us
+          </Link>
           <Link href={`/u/${user.slug}`} onClick={onNavigate} className={mobilePanelLink}>
             <User className={iconNav} aria-hidden />
             {user.displayName}
@@ -65,6 +69,10 @@ export function SiteNavMobilePanel({ onNavigate }: SiteNavMobilePanelProps) {
         </>
       ) : (
         <>
+          <Link href="/feedback" onClick={onNavigate} className={mobilePanelLink}>
+            <MessageSquare className={iconNav} aria-hidden />
+            Tell us
+          </Link>
           <Link href="/login" onClick={onNavigate} className={mobilePanelLink}>
             <LogIn className={iconNav} aria-hidden />
             Sign in
@@ -114,6 +122,10 @@ export function SiteNav() {
             <Bookmark className={iconNav} aria-hidden />
             Saved
           </Link>
+          <Link href="/feedback" className={linkClass}>
+            <MessageSquare className={iconNav} aria-hidden />
+            Tell us
+          </Link>
           <Link href={`/u/${user.slug}`} className={cn(linkClass, "max-w-[10rem] xl:max-w-none")}>
             <User className={iconNav} aria-hidden />
             <span className="truncate">{user.displayName}</span>
@@ -129,6 +141,10 @@ export function SiteNav() {
         </>
       ) : loaded ? (
         <>
+          <Link href="/feedback" className={linkClass}>
+            <MessageSquare className={iconNav} aria-hidden />
+            Tell us
+          </Link>
           <Link href="/login" className={linkClass}>
             <LogIn className={iconNav} aria-hidden />
             Sign in

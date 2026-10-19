@@ -37,10 +37,7 @@ export class AppErrorBoundary extends Component<
         <div className="mx-auto max-w-lg py-16">
           <AlertBanner
             title={this.props.fallbackTitle ?? "Something went wrong"}
-            message={
-              this.state.error.message ||
-              "An unexpected error occurred. You can try again or refresh the page."
-            }
+            message="Something went wrong. You can try again or refresh the page."
             variant="error"
           />
           <div className="mt-6 flex flex-wrap gap-3">

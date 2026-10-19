@@ -36,6 +36,17 @@ Danger and warning banners use `--tone-danger-*` and `--tone-warning-*`, exposed
 - `color-scheme` follows the same class so native inputs and scrollbars match.
 - Toasts listen for the `civblogs-theme` event and use the same light or dark theme.
 
+## Trial palettes
+
+`data-palette` on `<html>` in `apps/web/src/app/layout.tsx` overlays a named set on the same token names. The neutral values above stay in `:root` and `html.dark`. Delete the attribute to restore them. Change the value to switch trials. Unused blocks in `globals.css` do nothing.
+
+| Value | Palette | Accent | Left alone |
+|---|---|---|---|
+| `harmony` | Monochrome Harmony: Ivory page, Shadow Grey text, Dust Grey lines, Graphite cards in dark mode | Tuscan Sun `#f5cb5c` with Shadow Grey labels on buttons, the selected tab, and the reading bar | `--danger` and the error banner tones stay red |
+| `coastal` | Cool Coastal | Flag Red / Strawberry Red | Danger was also remapped in that trial |
+
+Tuscan Sun is a light fill, so its label is Shadow Grey in both themes. Dust Grey is for lines, hover, and chips. It is too close to Ivory to use as sentence text, so quiet text is a darker grey in the same family.
+
 ## Implementation status
 
 - [x] Light and dark token sets
@@ -44,3 +55,5 @@ Danger and warning banners use `--tone-danger-*` and `--tone-warning-*`, exposed
 - [x] First visit follows the system theme
 - [x] Primary controls keep a light label on a dark fill, and a dark label on a light fill
 - [x] Editor, scrollbar, and toasts use the same tokens
+- [x] Coastal trial overlay, selected with `data-palette="coastal"`
+- [x] Harmony trial overlay, selected with `data-palette="harmony"`; gold accent, red kept for errors

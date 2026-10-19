@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { AlertBanner } from "@/components/ui/alert-banner";
 
 type GlobalErrorProps = {
@@ -8,13 +9,17 @@ type GlobalErrorProps = {
 };
 
 export default function GlobalError({ error, reset }: GlobalErrorProps) {
+  useEffect(() => {
+    console.error(error);
+  }, [error]);
+
   return (
     <html lang="en">
       <body className="bg-bg px-4 py-16 text-ink antialiased">
         <div className="mx-auto max-w-lg">
           <AlertBanner
-            title="Application error"
-            message={error.message || "Something went wrong. Please refresh the page."}
+            title="Something went wrong"
+            message="Please refresh the page and try again."
             variant="error"
           />
           <button

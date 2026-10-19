@@ -6,6 +6,7 @@ import { corsOriginAllowed } from "./config/cors-origins.js";
 import { errorHandler } from "./shared/errors/error-handler.js";
 import { authPlugin } from "./domains/auth/auth.plugin.js";
 import { authRoutes } from "./domains/auth/routes/auth.routes.js";
+import { feedbackRoutes } from "./domains/feedback/routes/feedback.routes.js";
 import { usersRoutes } from "./domains/users/routes/users.routes.js";
 import { articlesRoutes } from "./domains/articles/routes/articles.routes.js";
 import { mediaRoutes } from "./domains/media/routes/media.routes.js";
@@ -48,6 +49,7 @@ export async function buildApp() {
   }));
 
   await app.register(authRoutes, { prefix: "/api/auth" });
+  await app.register(feedbackRoutes, { prefix: "/api/feedback" });
   await app.register(usersRoutes, { prefix: "/api/users" });
   await app.register(articlesRoutes, { prefix: "/api/articles" });
   await app.register(mediaRoutes, { prefix: "/api/media" });

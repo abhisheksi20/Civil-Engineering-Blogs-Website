@@ -1,6 +1,6 @@
 import { v2 as cloudinary } from "cloudinary";
 import { env } from "../../../config/env.js";
-import { AppError } from "../../../shared/errors/app-error.js";
+import { MediaUnavailableError } from "../../../shared/errors/app-error.js";
 import type { MediaStorage } from "../ports/media-storage.port.js";
 
 export class CloudinaryMediaStorage implements MediaStorage {
@@ -25,11 +25,7 @@ export class CloudinaryMediaStorage implements MediaStorage {
 
   createSignedUploadParams(folder = env.CLOUDINARY_FOLDER) {
     if (!this.isConfigured()) {
-      throw new AppError(
-        503,
-        "Cloudinary is not configured",
-        "MEDIA_NOT_CONFIGURED",
-      );
+      throw MediaUnavailableError.unavailable("Image storage credentials are missing");
     }
 
     const timestamp = Math.round(Date.now() / 1000);

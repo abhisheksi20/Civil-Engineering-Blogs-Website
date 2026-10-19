@@ -8,6 +8,7 @@ import {
   AUTH_PASSWORD_MIN_LENGTH,
 } from "./auth-limits.js";
 import { COMMENT_BODY_MAX_LENGTH } from "./comments.js";
+import { FEEDBACK_MESSAGE_MAX_LENGTH, FEEDBACK_PAGE_VALUES } from "./feedback.js";
 import {
   articleStatusSchema,
   civilDomainSchema,
@@ -256,3 +257,22 @@ export const readingProgressSchema = z.object({
 });
 
 export type ReadingProgressInput = z.infer<typeof readingProgressSchema>;
+
+export const feedbackKindSchema = z.enum(["bug", "suggestion"]);
+
+export const createFeedbackSchema = z.object({
+  kind: feedbackKindSchema,
+  message: z
+    .string()
+    .trim()
+    .min(1, "Write your feedback before sending.")
+    .max(
+      FEEDBACK_MESSAGE_MAX_LENGTH,
+      `Feedback can be at most ${FEEDBACK_MESSAGE_MAX_LENGTH} characters.`,
+    ),
+  page: z.enum(FEEDBACK_PAGE_VALUES, {
+    errorMap: () => ({ message: "Choose where this happened." }),
+  }),
+});
+
+export type CreateFeedbackInput = z.infer<typeof createFeedbackSchema>;

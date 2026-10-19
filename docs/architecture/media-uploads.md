@@ -33,7 +33,7 @@ When `CLOUDINARY_CLOUD_NAME` is set on the API:
 - Optional `coverImage.url` must match the same rule
 - Otherwise **400** `INVALID_IMAGE_URL`
 
-If Cloudinary is not configured, allowlist is skipped (uploads already disabled).
+If Cloudinary is not configured, allowlist is skipped (uploads already disabled). The signature request then returns **503** `MEDIA_UNAVAILABLE` with “Pictures cannot be added right now.” The missing credentials are logged on the API and are not sent to the browser. A rejected upload from the picture host is shown as “The picture could not be added. Try again.”
 
 ### Client IP for rate limits (future)
 

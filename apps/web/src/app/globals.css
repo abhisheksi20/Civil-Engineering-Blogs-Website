@@ -51,6 +51,74 @@ html.dark {
   --tone-warning-text: #fde68a;
 }
 
+/* Trial: Cool Coastal. Remove data-palette="coastal" from layout.tsx to restore the tokens above. */
+html[data-palette="coastal"] {
+  --bg: #edf2f4;
+  --surface: #ffffff;
+  --ink: #2b2d42;
+  --ink-soft: #3d4160;
+  --ink-muted: #5c6578;
+  --line: #c5ced6;
+  --hover: #e1e7eb;
+  --chip: #d5dce3;
+  --primary: #d90429;
+  --primary-hover: #ef233c;
+  --primary-foreground: #ffffff;
+  --progress: #d90429;
+  --progress-track: #8d99ae;
+  --danger: #d90429;
+}
+
+html.dark[data-palette="coastal"] {
+  --bg: #2b2d42;
+  --surface: #36394f;
+  --ink: #edf2f4;
+  --ink-soft: #d5dbe3;
+  --ink-muted: #8d99ae;
+  --line: #4a4e66;
+  --hover: #3e4258;
+  --chip: #454964;
+  --primary: #ef233c;
+  --primary-hover: #d90429;
+  --primary-foreground: #ffffff;
+  --progress: #ef233c;
+  --progress-track: #5c6178;
+  --danger: #ff8a98;
+}
+
+/* Trial: Monochrome Harmony. Switch data-palette on <html> to change trials, or remove it for the neutral tokens. */
+html[data-palette="harmony"] {
+  --bg: #e8eddf;
+  --surface: #f7f8f2;
+  --ink: #242423;
+  --ink-soft: #333533;
+  --ink-muted: #5e635e;
+  --line: #b7c4bd;
+  --hover: #cfdbd5;
+  --chip: #d5dfd8;
+  --primary: #f5cb5c;
+  --primary-hover: #e2b43e;
+  --primary-foreground: #242423;
+  --progress: #f5cb5c;
+  --progress-track: #cfdbd5;
+}
+
+html.dark[data-palette="harmony"] {
+  --bg: #242423;
+  --surface: #333533;
+  --ink: #e8eddf;
+  --ink-soft: #cfdbd5;
+  --ink-muted: #a3b0a8;
+  --line: #4a4d4a;
+  --hover: #3a3d3a;
+  --chip: #3e413e;
+  --primary: #f5cb5c;
+  --primary-hover: #f8d56a;
+  --primary-foreground: #242423;
+  --progress: #f5cb5c;
+  --progress-track: #4a4d4a;
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
