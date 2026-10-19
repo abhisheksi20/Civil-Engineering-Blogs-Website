@@ -119,6 +119,72 @@ html.dark[data-palette="harmony"] {
   --progress-track: #4a4d4a;
 }
 
+/* Trial: Deep Sea. Cerulean is the action color. Fresh Sky is only the reading bar. */
+html[data-palette="deep-sea"] {
+  --bg: #ffffff;
+  --surface: #f4fafd;
+  --ink: #00171f;
+  --ink-soft: #003459;
+  --ink-muted: #005f86;
+  --line: #c5dde8;
+  --hover: #e5f4fb;
+  --chip: #d4ebf5;
+  --primary: #007ea7;
+  --primary-hover: #003459;
+  --primary-foreground: #ffffff;
+  --progress: #00a8e8;
+  --progress-track: #c5dde8;
+}
+
+html.dark[data-palette="deep-sea"] {
+  --bg: #00171f;
+  --surface: #003459;
+  --ink: #ffffff;
+  --ink-soft: #d6eef8;
+  --ink-muted: #7ec8e3;
+  --line: #0e5a82;
+  --hover: #00486e;
+  --chip: #00486a;
+  --primary: #007ea7;
+  --primary-hover: #005a8c;
+  --primary-foreground: #ffffff;
+  --progress: #00a8e8;
+  --progress-track: #0e4d70;
+}
+
+/* Trial: Golden Peach Sand. Coral is a light fill, so labels stay Jet Black. Silver is for lines, not sentences. */
+html[data-palette="peach"] {
+  --bg: #ffffff;
+  --surface: #f7f7f7;
+  --ink: #2d3142;
+  --ink-soft: #3d4258;
+  --ink-muted: #5c6274;
+  --line: #bfc0c0;
+  --hover: #ececec;
+  --chip: #e4e4e4;
+  --primary: #ef8354;
+  --primary-hover: #e06a3c;
+  --primary-foreground: #2d3142;
+  --progress: #ef8354;
+  --progress-track: #bfc0c0;
+}
+
+html.dark[data-palette="peach"] {
+  --bg: #2d3142;
+  --surface: #3a3f54;
+  --ink: #ffffff;
+  --ink-soft: #bfc0c0;
+  --ink-muted: #a8aaaa;
+  --line: #4a5064;
+  --hover: #454b60;
+  --chip: #4e5568;
+  --primary: #ef8354;
+  --primary-hover: #f39770;
+  --primary-foreground: #2d3142;
+  --progress: #ef8354;
+  --progress-track: #4a5064;
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);

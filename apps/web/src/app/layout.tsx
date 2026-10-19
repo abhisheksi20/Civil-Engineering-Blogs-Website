@@ -28,7 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="en"
       className={ibmPlexSans.variable}
-      data-palette="harmony"
+      data-palette="peach"
       suppressHydrationWarning
     >
       <head>

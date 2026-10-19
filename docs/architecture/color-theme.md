@@ -42,6 +42,8 @@ Danger and warning banners use `--tone-danger-*` and `--tone-warning-*`, exposed
 
 | Value | Palette | Accent | Left alone |
 |---|---|---|---|
+| `peach` | Golden Peach Sand: White page, Jet Black text, steel-blue cards in dark mode | Coral Glow `#ef8354` with Jet Black labels on buttons, the selected tab, and the reading bar | `--danger` stays red |
+| `deep-sea` | Deep Sea: White page, Ink Black text, Deep Space Blue cards in dark mode | Cerulean `#007ea7` with white labels on buttons and the selected tab. Fresh Sky `#00a8e8` is only the reading bar | `--danger` stays red |
 | `harmony` | Monochrome Harmony: Ivory page, Shadow Grey text, Dust Grey lines, Graphite cards in dark mode | Tuscan Sun `#f5cb5c` with Shadow Grey labels on buttons, the selected tab, and the reading bar | `--danger` and the error banner tones stay red |
 | `coastal` | Cool Coastal | Flag Red / Strawberry Red | Danger was also remapped in that trial |
 
@@ -57,3 +59,5 @@ Tuscan Sun is a light fill, so its label is Shadow Grey in both themes. Dust Gre
 - [x] Editor, scrollbar, and toasts use the same tokens
 - [x] Coastal trial overlay, selected with `data-palette="coastal"`
 - [x] Harmony trial overlay, selected with `data-palette="harmony"`; gold accent, red kept for errors
+- [x] Deep Sea trial overlay, selected with `data-palette="deep-sea"`; cerulean actions, sky reading bar, red kept for errors
+- [x] Peach trial overlay, selected with `data-palette="peach"`; coral accent with dark labels, red kept for errors
