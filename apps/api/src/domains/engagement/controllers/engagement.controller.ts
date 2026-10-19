@@ -6,6 +6,7 @@ import { requireAuth, requireAdmin } from "../../auth/auth.plugin.js";
 import {
   bookmarkArticle,
   createComment,
+  deleteComment,
   followUser,
   hideComment,
   likeArticle,
@@ -41,6 +42,13 @@ export async function createCommentController(request: FastifyRequest, reply: Fa
   const body = parseBody(createCommentSchema, request);
   const comment = await createComment(articleId, user.id, body.body, body.parentId);
   return reply.status(201).header("Location", `/api/comments/${comment.id}`).send({ comment });
+}
+
+export async function deleteCommentController(request: FastifyRequest, reply: FastifyReply) {
+  const user = requireAuth(request, reply);
+  const { commentId } = parseParams(commentIdParams, request);
+  await deleteComment(commentId, user.id);
+  return reply.status(204).send();
 }
 
 export async function listCommentsController(request: FastifyRequest, reply: FastifyReply) {

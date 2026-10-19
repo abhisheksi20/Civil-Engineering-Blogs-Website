@@ -1,4 +1,5 @@
 import { normalizeCalloutKind } from "./callout.js";
+import { MATH_LATEX_MAX_LENGTH } from "./comments.js";
 import type { TipTapDoc } from "./schemas.js";
 import { isSafeHref } from "./safe-url.js";
 
@@ -29,8 +30,13 @@ function sanitizeNode(node: JsonNode): JsonNode {
     }
   }
 
-  if (node.type === "callout") {
+if (node.type === "callout") {
     next.attrs = { kind: normalizeCalloutKind(node.attrs?.kind) };
+  }
+
+  if (node.type === "inlineMath" || node.type === "blockMath") {
+    const latex = String(node.attrs?.latex ?? "").slice(0, MATH_LATEX_MAX_LENGTH);
+    next.attrs = { latex };
   }
 
   if (Array.isArray(node.content)) {

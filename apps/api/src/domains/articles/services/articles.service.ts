@@ -434,10 +434,13 @@ export async function listArticles(query: ArticleListQuery, viewerId?: string) {
   if (query.domain) where.domains = { has: query.domain };
   if (query.tag) where.tags = { has: query.tag.toLowerCase() };
   if (query.contentType) where.contentType = query.contentType;
-  if (query.q) {
+  const q = query.q?.trim();
+  if (q) {
     where.OR = [
-      { title: { contains: query.q, mode: "insensitive" } },
-      { subtitle: { contains: query.q, mode: "insensitive" } },
+      { title: { contains: q, mode: "insensitive" } },
+      { subtitle: { contains: q, mode: "insensitive" } },
+      { tags: { has: q.toLowerCase() } },
+      { author: { displayName: { contains: q, mode: "insensitive" } } },
     ];
   }
 

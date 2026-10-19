@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "katex/dist/katex.min.css";
 
 /* Light is the default. `.dark` on <html> swaps the same tokens. */
 :root {
@@ -103,6 +104,17 @@ html.dark {
   line-height: 1.25;
 }
 
+/* Hide the browser’s built-in search clear / results button.
+   That control submits an empty query and opens the full feed. */
+.story-search-input::-webkit-search-cancel-button,
+.story-search-input::-webkit-search-decoration,
+.story-search-input::-webkit-search-results-button,
+.story-search-input::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
 .tiptap {
   outline: none;
 }
@@ -182,6 +194,37 @@ html.dark {
   height: auto;
   margin: 1.5rem auto;
   border-radius: 2px;
+}
+
+.tiptap table {
+  width: 100%;
+  margin: 1rem 0;
+  border-collapse: collapse;
+}
+
+.tiptap th,
+.tiptap td {
+  border: 1px solid var(--line);
+  padding: 0.4rem 0.6rem;
+  vertical-align: top;
+}
+
+.tiptap th {
+  background: var(--hover);
+  font-weight: 600;
+  text-align: left;
+}
+
+.math-inline {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  vertical-align: middle;
+}
+
+.math-block {
+  margin: 1rem 0;
+  overflow-x: auto;
 }
 
 .tiptap p.is-editor-empty:first-child::before,

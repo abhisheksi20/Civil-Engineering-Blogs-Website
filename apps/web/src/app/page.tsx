@@ -94,9 +94,15 @@ export default async function HomePage({
 }) {
   const sp = await searchParams;
   const sort = parseSort(sp.sort);
-  const data = await getArticles(sort, sp.domain, sp.q);
+  const query = sp.q?.trim() ?? "";
+  const data = await getArticles(sort, sp.domain, query || undefined);
   const needsAuth = "needsAuth" in data && data.needsAuth === true;
-  const empty = emptyCopy(sort, needsAuth);
+  const empty = query
+    ? {
+        title: "No matching stories",
+        body: `Nothing in titles, subtitles, tags, or writer names matches “${query}”.`,
+      }
+    : emptyCopy(sort, needsAuth);
 
   return (
     <div>
@@ -106,7 +112,7 @@ export default async function HomePage({
           return (
             <Link
               key={item.id}
-              href={feedHref(item.id, sp.domain, sp.q)}
+              href={feedHref(item.id, sp.domain, query || undefined)}
               className={cn(
                 "rounded-full px-3 py-1.5 text-sm transition-colors",
                 active
@@ -135,7 +141,7 @@ export default async function HomePage({
               >
                 Sign in
               </Link>
-            ) : (
+            ) : query ? null : (
               <Link
                 href="/write"
                 className={cn(

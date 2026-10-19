@@ -7,6 +7,7 @@ import {
   AUTH_PASSWORD_MAX_LENGTH,
   AUTH_PASSWORD_MIN_LENGTH,
 } from "./auth-limits.js";
+import { COMMENT_BODY_MAX_LENGTH } from "./comments.js";
 import {
   articleStatusSchema,
   civilDomainSchema,
@@ -198,7 +199,14 @@ export const articleListQuerySchema = z.object({
 export type ArticleListQuery = z.infer<typeof articleListQuerySchema>;
 
 export const createCommentSchema = z.object({
-  body: z.string().trim().min(1).max(2000),
+  body: z
+    .string()
+    .trim()
+    .min(1, "Write a comment before posting.")
+    .max(
+      COMMENT_BODY_MAX_LENGTH,
+      `A comment can be at most ${COMMENT_BODY_MAX_LENGTH} characters.`,
+    ),
   parentId: z.string().cuid().optional(),
 });
 

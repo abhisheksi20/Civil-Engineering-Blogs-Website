@@ -160,6 +160,40 @@ export async function createComment(
   return mapCommentRow(comment, author ?? undefined);
 }
 
+export async function deleteComment(commentId: string, userId: string) {
+  const comment = await prisma.comment.findUnique({ where: { id: commentId } });
+  if (!comment || comment.isHidden) {
+    throw new AppError(404, "Comment not found", "COMMENT_NOT_FOUND");
+  }
+  if (comment.authorId !== userId) {
+    throw new AppError(403, "You can only delete your own comment", "FORBIDDEN");
+  }
+
+  await prisma.$transaction(async (tx) => {
+    const rows = await tx.$queryRaw<{ count: number }[]>`
+      WITH RECURSIVE doomed AS (
+        SELECT id FROM comments WHERE id = ${commentId}
+        UNION
+        SELECT c.id FROM comments c INNER JOIN doomed d ON c.parent_id = d.id
+      )
+      SELECT COUNT(*)::int AS count FROM doomed
+    `;
+    const count = Number(rows[0]?.count ?? 1);
+    if (comment.parentId) {
+      await tx.comment.update({
+        where: { id: comment.parentId },
+        data: { replyCount: { decrement: 1 } },
+      });
+    }
+    await tx.$executeRaw`
+      UPDATE articles
+      SET comment_count = GREATEST(0, comment_count - ${count})
+      WHERE id = ${comment.articleId}
+    `;
+    await tx.comment.delete({ where: { id: commentId } });
+  });
+}
+
 export async function listComments(articleId: string) {
   const comments = await prisma.comment.findMany({
     where: { articleId, isHidden: false },

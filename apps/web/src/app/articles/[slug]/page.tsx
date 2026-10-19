@@ -1,6 +1,10 @@
 "use client";
 
 import type { TipTapDoc } from "@civblogs/shared";
+import {
+  COMMENT_BODY_MAX_LENGTH,
+  createCommentSchema,
+} from "@civblogs/shared";
 import Link from "next/link";
 import {
   BookOpen,
@@ -89,7 +93,7 @@ type Comment = {
   replyCount: number;
   body: string;
   createdAt: string;
-  author?: { displayName: string; slug: string };
+  author?: { id: string; displayName: string; slug: string };
 };
 
 function groupCommentsByRoot(comments: Comment[]) {
@@ -102,6 +106,31 @@ function groupCommentsByRoot(comments: Comment[]) {
     repliesByParent.set(c.parentId, list);
   }
   return { roots, repliesByParent };
+}
+
+function CommentBox({
+  value,
+  onChange,
+  placeholder,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+}) {
+  return (
+    <div>
+      <textarea
+        value={value}
+        maxLength={COMMENT_BODY_MAX_LENGTH}
+        onChange={(event) => onChange(event.target.value)}
+        className="min-h-24 w-full rounded-md border border-line bg-bg p-3 text-sm text-ink"
+        placeholder={placeholder}
+      />
+      <p className="mt-1 text-xs text-neutral-500">
+        {value.trim().length} / {COMMENT_BODY_MAX_LENGTH}
+      </p>
+    </div>
+  );
 }
 
 function CommentAuthorLine({ author }: { author?: Comment["author"] }) {
@@ -379,16 +408,22 @@ export default function ArticlePage() {
   async function submitComment(parentId?: string) {
     const text = (parentId ? replyBody : commentBody).trim();
     if (!article || !user || !text || commentPosting) return;
+    const parsed = createCommentSchema.safeParse({
+      body: text,
+      ...(parentId ? { parentId } : {}),
+    });
+    if (!parsed.success) {
+      const message = parsed.error.issues[0]?.message ?? "Check the comment and try again.";
+      notifyFromError(new Error(message), message);
+      return;
+    }
     setCommentPosting(true);
     try {
       const data = await apiFetch<{ comment: Comment }>(
         `/api/articles/${article.id}/comments`,
         {
           method: "POST",
-          body: JSON.stringify({
-            body: text,
-            ...(parentId ? { parentId } : {}),
-          }),
+          body: JSON.stringify(parsed.data),
         },
       );
       setComments((prev) => {
@@ -408,6 +443,36 @@ export default function ArticlePage() {
       }
     } catch (err) {
       notifyFromError(err, parentId ? "Could not post reply" : "Could not post comment");
+    } finally {
+      setCommentPosting(false);
+    }
+  }
+
+  async function removeComment(comment: Comment) {
+    if (!article || commentPosting) return;
+    setCommentPosting(true);
+    try {
+      await apiFetch(`/api/comments/${comment.id}`, { method: "DELETE" });
+      const removed = comments.filter(
+        (item) => item.id === comment.id || item.parentId === comment.id,
+      ).length;
+      setComments((prev) =>
+        prev
+          .filter((item) => item.id !== comment.id && item.parentId !== comment.id)
+          .map((item) =>
+            item.id === comment.parentId
+              ? { ...item, replyCount: Math.max(0, item.replyCount - 1) }
+              : item,
+          ),
+      );
+      setArticle((current) =>
+        current
+          ? { ...current, commentCount: Math.max(0, current.commentCount - removed) }
+          : current,
+      );
+      notifySuccess("Comment deleted");
+    } catch (err) {
+      notifyFromError(err, "Could not delete comment");
     } finally {
       setCommentPosting(false);
     }
@@ -620,20 +685,33 @@ export default function ArticlePage() {
             {roots.map((root) => {
               const replies = repliesByParent.get(root.id) ?? [];
               return (
-                <div key={root.id} className="border-b border-line py-3">
+<div key={root.id} className="border-b border-line py-3">
                   <CommentAuthorLine author={root.author} />
                   <p className="mt-1 text-sm text-ink-soft">{root.body}</p>
+                  {user?.id === root.author?.id ? (
+                    <button
+                      type="button"
+                      className="mt-1 text-xs text-ink-muted hover:text-ink"
+                      onClick={() => void removeComment(root)}
+                    >
+                      Delete
+                    </button>
+                  ) : null}
                   {canComment ? (
                     <div className="mt-2">
                       {replyingToId === root.id ? (
                         <div className="mt-2 space-y-2">
                           <textarea
                             value={replyBody}
+                            maxLength={COMMENT_BODY_MAX_LENGTH}
                             onChange={(e) => setReplyBody(e.target.value)}
-                            className="min-h-20 w-full rounded-md border border-line bg-bg p-3 text-sm text-ink"
+className="min-h-20 w-full rounded-md border border-line bg-bg p-3 text-sm text-ink"
                             placeholder="Write a reply…"
                             autoFocus
                           />
+                          <p className="text-xs text-neutral-500">
+                            {replyBody.trim().length} / {COMMENT_BODY_MAX_LENGTH}
+                          </p>
                           <div className="flex flex-wrap gap-2">
                             <Button
                               type="button"
@@ -685,7 +763,16 @@ export default function ArticlePage() {
                       {replies.map((reply) => (
                         <li key={reply.id}>
                           <CommentAuthorLine author={reply.author} />
-                          <p className="mt-1 text-sm text-ink-soft">{reply.body}</p>
+<p className="mt-1 text-sm text-ink-soft">{reply.body}</p>
+                          {user?.id === reply.author?.id ? (
+                            <button
+                              type="button"
+                              className="mt-1 text-xs text-ink-muted hover:text-ink"
+                              onClick={() => void removeComment(reply)}
+                            >
+                              Delete
+                            </button>
+                          ) : null}
                         </li>
                       ))}
                     </ul>
@@ -696,10 +783,9 @@ export default function ArticlePage() {
           </div>
           {canComment ? (
             <div className="mt-4 space-y-2">
-              <textarea
+              <CommentBox
                 value={commentBody}
-                onChange={(e) => setCommentBody(e.target.value)}
-                className="min-h-24 w-full rounded-md border border-line bg-bg p-3 text-ink"
+onChange={setCommentBody}
                 placeholder={isOwner ? "Reply or add a note for readers…" : "Add a comment"}
               />
               <Button

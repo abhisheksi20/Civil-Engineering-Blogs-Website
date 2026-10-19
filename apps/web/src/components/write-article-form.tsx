@@ -18,7 +18,7 @@ import {
 import { Save, Send } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import {
   ArticleEditor,
   countWords,
@@ -30,6 +30,7 @@ import { AlertBanner } from "@/components/ui/alert-banner";
 import { Button } from "@/components/ui/button";
 import { ApiError, apiFetch } from "@/lib/api";
 import { notifyFromError } from "@/lib/notify";
+import { clearWriteDraft, readWriteDraft, writeWriteDraft } from "@/lib/write-draft";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
 
@@ -111,11 +112,16 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
       content: [{ type: "paragraph" }],
     },
   );
-  const [wordCount, setWordCount] = useState(initial?.content ? 0 : 0);
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [subtitle, setSubtitle] = useState(initial?.subtitle ?? "");
+  const [domains, setDomains] = useState<string[]>(initial?.domains ?? []);
+  const [tags, setTags] = useState(initial?.tags.join(", ") ?? "");
+  const [contentType, setContentType] = useState(initial?.contentType ?? "article");
+  const [wordCount, setWordCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(true);
-  const [preview, setPreview] = useState<{
+const [preview, setPreview] = useState<{
     title: string;
     subtitle: string;
     domains: string[];
@@ -123,6 +129,51 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
   } | null>(null);
   const [previewing, setPreviewing] = useState(false);
   const user = useAuthStore((s) => s.user);
+  const [draftReady, setDraftReady] = useState(false);
+  const [autosavedAt, setAutosavedAt] = useState<number | null>(null);
+
+  useEffect(() => {
+    const stored = readWriteDraft(initial?.articleId);
+    if (stored) {
+      setTitle(stored.title);
+      setSubtitle(stored.subtitle);
+      setContent(stored.content);
+      setDomains(stored.domains);
+      setTags(stored.tags);
+      setContentType(stored.contentType);
+      setAutosavedAt(stored.savedAt);
+    }
+    setDraftReady(true);
+  }, [initial?.articleId]);
+
+  useEffect(() => {
+    if (!draftReady) return;
+    const handle = window.setTimeout(() => {
+      const empty =
+        !title.trim() &&
+        !subtitle.trim() &&
+        isEmptyTipTapDoc(content) &&
+        domains.length === 0 &&
+        !tags.trim();
+      if (empty && !initial) {
+        clearWriteDraft();
+        setAutosavedAt(null);
+        return;
+      }
+      const savedAt = Date.now();
+      writeWriteDraft(initial?.articleId, {
+        title,
+        subtitle,
+        content,
+        domains,
+        tags,
+        contentType,
+        savedAt,
+      });
+      setAutosavedAt(savedAt);
+    }, 800);
+    return () => window.clearTimeout(handle);
+  }, [draftReady, title, subtitle, content, domains, tags, contentType, initial]);
 
   /** `keep` = save fields only; do not change publish state (edit published posts). */
   async function save(
@@ -134,16 +185,14 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
     const form = document.getElementById(formId) as HTMLFormElement | null;
     if (!form) return;
     const data = new FormData(form);
-    const title = String(data.get("title") ?? "").trim();
-    const domains = data.getAll("domains") as string[];
-    const tags = String(data.get("tags") ?? "")
+    const tagList = tags
       .split(",")
       .map((t) => t.trim())
       .filter(Boolean);
     const seriesTitle = String(data.get("seriesTitle") ?? "").trim();
     const partRaw = String(data.get("seriesPart") ?? "").trim();
 
-    if (!title) {
+    if (!title.trim()) {
       setError("Add a title before saving.");
       return;
     }
@@ -158,12 +207,12 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
     }
 
     const payload: Record<string, unknown> = {
-      title,
-      subtitle: String(data.get("subtitle") ?? "").trim() || undefined,
+      title: title.trim(),
+      subtitle: subtitle.trim() || undefined,
       content,
       domains,
-      tags,
-      contentType: data.get("contentType"),
+      tags: tagList,
+      contentType,
     };
     if (seriesTitle) payload.seriesTitle = seriesTitle;
     else if (isEdit) payload.seriesTitle = "";
@@ -198,6 +247,7 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
             body: JSON.stringify(parsed.data),
           },
         );
+        clearWriteDraft(initial.articleId);
         router.refresh();
         router.push(`/articles/${result.article.slug}`);
       } else {
@@ -205,6 +255,7 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
           method: "POST",
           body: JSON.stringify(parsed.data),
         });
+        clearWriteDraft();
         router.refresh();
         router.push(`/articles/${result.article.slug}`);
       }
@@ -217,7 +268,7 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
     }
   }
 
-  async function openPreview() {
+async function openPreview() {
     const form = document.getElementById(formId) as HTMLFormElement | null;
     if (!form) return;
     const data = new FormData(form);
@@ -266,6 +317,10 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
     setPreviewing(false);
   }
 
+  if (!draftReady) {
+    return <p className="mx-auto max-w-2xl text-sm text-ink-muted">Loading your draft…</p>;
+  }
+
   return (
     <div className="mx-auto max-w-2xl">
       {isEdit ? (
@@ -281,6 +336,7 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
           {isEdit ? "Editing" : "New post"}
           {isEdit ? ` · ${initial.status === "published" ? "Published" : "Draft"}` : null} ·{" "}
           {wordCount} words
+          {autosavedAt ? " · Saved on this device" : null}
         </p>
       </div>
 
@@ -292,7 +348,8 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
         <input
           name="title"
           required
-          defaultValue={initial?.title}
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
           placeholder="Title"
           className={cn(
             "w-full bg-transparent font-serif text-4xl leading-tight text-ink",
@@ -301,7 +358,8 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
         />
         <input
           name="subtitle"
-          defaultValue={initial?.subtitle}
+          value={subtitle}
+          onChange={(event) => setSubtitle(event.target.value)}
           placeholder="Subtitle (optional)"
           className={cn(
             "mt-3 w-full bg-transparent text-xl text-ink-muted outline-none",
@@ -341,7 +399,8 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
                 Content type
                 <select
                   name="contentType"
-                  defaultValue={initial?.contentType ?? "article"}
+value={contentType}
+                  onChange={(event) => setContentType(event.target.value)}
                   className="mt-1 h-10 w-full rounded-md border border-line bg-bg px-3 text-ink"
                 >
                   {CONTENT_TYPES.map((type) => (
@@ -366,7 +425,14 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
                         type="checkbox"
                         name="domains"
                         value={domain}
-                        defaultChecked={initial?.domains.includes(domain)}
+                        checked={domains.includes(domain)}
+                        onChange={(event) => {
+                          setDomains((current) =>
+                            event.target.checked
+                              ? [...current, domain]
+                              : current.filter((item) => item !== domain),
+                          );
+                        }}
                       />
                       {CIVIL_DOMAIN_LABELS[domain as CivilDomain]}
                     </label>
@@ -378,7 +444,8 @@ export function WriteArticleForm({ mode, initial }: WriteArticleFormProps) {
                 Tags (comma separated)
                 <input
                   name="tags"
-                  defaultValue={initial?.tags.join(", ")}
+                  value={tags}
+                  onChange={(event) => setTags(event.target.value)}
                   placeholder="concrete, foundation, IS456"
                   className="mt-1 h-10 w-full rounded-md border border-line bg-bg px-3 text-ink"
                 />

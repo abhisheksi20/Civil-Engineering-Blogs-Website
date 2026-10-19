@@ -3,9 +3,13 @@
 import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
+import { Table } from "@tiptap/extension-table";
+import { TableCell } from "@tiptap/extension-table-cell";
+import { TableHeader } from "@tiptap/extension-table-header";
+import { TableRow } from "@tiptap/extension-table-row";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import type { CalloutKind, TipTapDoc } from "@civblogs/shared";
+import { MATH_LATEX_MAX_LENGTH, type CalloutKind, type TipTapDoc } from "@civblogs/shared";
 import { isSafeHref } from "@civblogs/shared";
 import { Callout } from "@/components/callout-extension";
 import {
@@ -21,11 +25,14 @@ import {
   Loader2,
   Minus,
   Quote,
-  Sigma,
+Sigma,
   StickyNote,
+  Table2,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { EquationModal } from "@/components/equation-modal";
+import { BlockMath, InlineMath } from "@/components/math-extension";
 import { uploadImageToCloudinary } from "@/lib/upload-image";
 import { cn } from "@/lib/utils";
 
@@ -103,6 +110,8 @@ function EditorToolbar({
   const fileInputRef = useRef<HTMLInputElement>(null);
   /** Cursor position before file picker / async upload (selection is lost otherwise). */
   const insertImageAtRef = useRef<number | null>(null);
+  const insertMathAtRef = useRef<number | null>(null);
+  const [mathModal, setMathModal] = useState<null | { block: boolean }>(null);
   const [uploading, setUploading] = useState(false);
   const [, setTick] = useState(0);
 
@@ -185,7 +194,7 @@ function EditorToolbar({
     }
   }
 
-  function setCallout(kind: CalloutKind) {
+function setCallout(kind: CalloutKind) {
     if (editor.isActive("callout", { kind })) {
       editor.chain().focus().lift("callout").run();
       return;
@@ -206,6 +215,26 @@ function EditorToolbar({
         })
         .run();
     }
+  }
+
+  function openMath(block: boolean) {
+    insertMathAtRef.current = editor.state.selection.from;
+    setMathModal({ block });
+  }
+
+  function commitMath(latex: string) {
+    const block = mathModal?.block ?? false;
+    const pos = insertMathAtRef.current;
+    setMathModal(null);
+    const trimmed = latex.trim().slice(0, MATH_LATEX_MAX_LENGTH);
+    if (!trimmed) return;
+    const node = {
+      type: block ? "blockMath" : "inlineMath",
+      attrs: { latex: trimmed },
+    };
+    const chain = editor.chain().focus();
+    if (pos == null) chain.insertContent(node).run();
+    else chain.insertContentAt(pos, node).run();
   }
 
   return (
@@ -313,6 +342,35 @@ function EditorToolbar({
           <ImageIcon className="h-4 w-4" />
         )}
       </ToolbarButton>
+      <ToolbarButton
+        label="Table"
+        onClick={() =>
+          editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
+        }
+      >
+        <Table2 className="h-4 w-4" />
+      </ToolbarButton>
+      <ToolbarButton
+        label="Inline equation"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => openMath(false)}
+      >
+        <Sigma className="h-4 w-4" />
+      </ToolbarButton>
+      <ToolbarButton
+        label="Equation block"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => openMath(true)}
+      >
+        <span className="text-xs font-semibold">∑</span>
+      </ToolbarButton>
+      {mathModal ? (
+        <EquationModal
+          block={mathModal.block}
+          onCancel={() => setMathModal(null)}
+          onInsert={commitMath}
+        />
+      ) : null}
       <input
         ref={fileInputRef}
         type="file"
@@ -346,7 +404,13 @@ export function ArticleEditor({ value, onChange, editable = true, onError }: Pro
       Placeholder.configure({
         placeholder: "Tell your story…",
       }),
-      Callout,
+Callout,
+      Table.configure({ resizable: false }),
+      TableRow,
+      TableHeader,
+      TableCell,
+      InlineMath,
+      BlockMath,
     ],
     content: value ?? { type: "doc", content: [{ type: "paragraph" }] },
     editable,

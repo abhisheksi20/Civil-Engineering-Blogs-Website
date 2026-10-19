@@ -141,7 +141,8 @@ Uses existing indexes `(article_id, parent_id, created_at)` and `(article_id, ro
 
 - [x] Prisma schema + migration (`comment_threading`)
 - [x] `createComment` / `listComments` threading fields and validation
-- [x] Shared `createCommentSchema` + `COMMENT_MAX_DEPTH`
+- [x] Shared `createCommentSchema` + `COMMENT_MAX_DEPTH` + `COMMENT_BODY_MAX_LENGTH` (2,000 characters)
 - [x] Article page: roots, indented replies, reply composer on roots only
+- [x] Author can delete their own comment or reply (`DELETE /api/comments/:commentId`)
 - [ ] Paginated root comments + lazy-loaded replies — see [Future optimization: lazy-loaded replies](#future-optimization-lazy-loaded-replies)
 - [ ] Cascade or placeholder UX when hiding a root with replies (future)

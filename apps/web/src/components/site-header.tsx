@@ -1,7 +1,9 @@
 import { PenLine } from "lucide-react";
 import Link from "next/link";
+import { Suspense } from "react";
 import { MobileNavMenuButton } from "@/components/mobile-nav-provider";
 import { SiteNav } from "@/components/site-nav";
+import { StorySearch } from "@/components/story-search";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { WhatsNewPopover } from "@/components/whats-new-popover";
 import { cn } from "@/lib/utils";
@@ -30,7 +32,10 @@ export function SiteHeader() {
         >
           CivBlogs
         </Link>
-        <div className="ml-auto flex min-w-0 items-center justify-end gap-1 sm:gap-2 lg:gap-4">
+        <Suspense fallback={<div className="h-9 min-w-0 flex-1" />}>
+          <StorySearch />
+        </Suspense>
+        <div className="flex min-w-0 items-center justify-end gap-1 sm:gap-2 lg:gap-4">
           <Link
             href="/write"
             className={cn(
