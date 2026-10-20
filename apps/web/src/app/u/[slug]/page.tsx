@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { cache } from "react";
 import type { ArticleCardData } from "@/components/article-card";
 import { AlertBanner } from "@/components/ui/alert-banner";
 import { ProfileDrafts } from "@/components/profile-drafts";
@@ -10,7 +12,7 @@ import { API_URL } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
-async function getProfile(slug: string) {
+const getProfile = cache(async (slug: string) => {
   try {
     const res = await fetch(`${API_URL}/api/users/${slug}`, { cache: "no-store" });
     if (!res.ok) return null;
@@ -27,7 +29,7 @@ async function getProfile(slug: string) {
   } catch {
     return null;
   }
-}
+});
 
 async function getArticles(authorId: string) {
   try {
@@ -39,6 +41,30 @@ async function getArticles(authorId: string) {
   } catch {
     return { items: [] as ArticleCardData[] };
   }
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const profile = await getProfile(slug);
+  if (!profile) {
+    return {
+      title: { absolute: "Profile not found — CivBlogs" },
+      robots: { index: false, follow: false },
+    };
+  }
+  const about =
+    profile.user.headline.trim() ||
+    profile.user.bio.trim() ||
+    `Stories by ${profile.user.displayName} on CivBlogs`;
+  return {
+    title: { absolute: `${profile.user.displayName} — CivBlogs` },
+    description: about.slice(0, 160),
+    alternates: { canonical: `/u/${profile.user.slug}` },
+  };
 }
 
 export default async function ProfilePage({

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Sans } from "next/font/google";
+import { siteOrigin } from "@/lib/site-origin";
 import { AuthProvider } from "@/components/auth-provider";
 import { AppProviders } from "@/components/providers/app-providers";
 import { AppShell } from "@/components/app-shell";
@@ -17,6 +18,7 @@ const ibmPlexSans = IBM_Plex_Sans({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteOrigin()),
   title: "CivBlogs — Civil Engineering Writing",
   description: "Write, publish, and discover civil engineering articles.",
 };

@@ -4,7 +4,7 @@ import type { TipTapDoc } from "@civblogs/shared";
 import { BookOpen, Minus, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { TipTapRenderer } from "@/components/article-editor";
+import { StoryHtml } from "@/components/story-html";
 import { FigureLightbox } from "@/components/figure-lightbox";
 import { HeadingAnchors } from "@/components/heading-anchors";
 import { SeriesNav, type ArticleSeries } from "@/components/series-nav";
@@ -401,7 +401,7 @@ export function ReadingMode({
               data-reading-size={size}
               className="reading-prose mt-8"
             >
-              <TipTapRenderer content={content} />
+              <StoryHtml content={content} />
               <HeadingAnchors rootRef={bodyRef} active={open} />
             </div>
           </FigureLightbox>
