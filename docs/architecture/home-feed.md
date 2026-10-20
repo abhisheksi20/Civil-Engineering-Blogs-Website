@@ -2,7 +2,7 @@
 
 How the public story list chooses **Latest**, **Trending**, **Following**, and **All**.
 
-> **Why:** [ADR 013](../adr/013-home-feed-sort.md) for the first three public sorts. [ADR 017](../adr/017-following-feed.md) for Following.
+> **Why:** [ADR 013](../adr/013-home-feed-sort.md) for the first three public sorts. [ADR 017](../adr/017-following-feed.md) for Following. [ADR 029](../adr/029-story-list-pages.md) for pages of 20.
 
 The sidebar topic (`domain`) still applies on top of the sort. **All stories** in the sidebar means every topic, not the All tab.
 
@@ -25,7 +25,9 @@ Those counts already live on the article row and change when someone likes, comm
 
 ## API
 
-`GET /api/articles?sort=latest|trending|all|following&domain=&q=`
+`GET /api/articles?sort=latest|trending|all|following&domain=&q=&page=&limit=20`
+
+The home page asks for 20 stories at a time. Under the list, **Previous** and **Next** move through `page` when there is more than one page. Page 1 leaves `page` off the address. Switching tab, topic, or search starts again at page 1.
 
 Following requires a session. Without one the API returns 401 and the home tab asks the reader to sign in.
 
@@ -44,4 +46,5 @@ Default when `sort` is omitted is the previous list: all published articles, new
 - [x] Score computed at read time from article counts
 - [x] Domain filter kept when switching sort
 - [x] Profile and draft lists ignore sort
+- [x] Home list pages of 20, with Previous and Next
 - [ ] Pre-aggregated trending table for a larger event volume

@@ -1,9 +1,12 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import type { ArticleCardData } from "@/components/article-card";
 import { FeedArticleList } from "@/components/feed-article-list";
 import { API_URL, ApiError } from "@/lib/api";
 import { serverApiFetch } from "@/lib/server-api";
 import { cn } from "@/lib/utils";
+
+const FEED_PAGE_SIZE = 20;
 
 /** Feed must reflect new publishes immediately (no ISR cache on client nav). */
 export const dynamic = "force-dynamic";
@@ -22,37 +25,54 @@ function parseSort(value?: string): FeedSort {
   return "latest";
 }
 
-function feedHref(sort: FeedSort, domain?: string, q?: string): string {
+function parsePage(value?: string): number {
+  if (!value || !/^\d+$/.test(value)) return 1;
+  const page = Number(value);
+  return page >= 1 ? page : 1;
+}
+
+function feedHref(sort: FeedSort, domain?: string, q?: string, page = 1): string {
   const params = new URLSearchParams();
   if (domain) params.set("domain", domain);
   if (q) params.set("q", q);
   if (sort !== "latest") params.set("sort", sort);
+  if (page > 1) params.set("page", String(page));
   const query = params.toString();
   return query ? `/?${query}` : "/";
 }
 
-async function getArticles(sort: FeedSort, domain?: string, q?: string) {
+type FeedResponse = {
+  items: ArticleCardData[];
+  meta: { total: number; totalPages: number };
+  needsAuth?: boolean;
+};
+
+function emptyFeed(needsAuth = false): FeedResponse {
+  return { items: [], meta: { total: 0, totalPages: 1 }, needsAuth };
+}
+
+async function getArticles(sort: FeedSort, domain: string | undefined, q: string | undefined, page: number) {
   const params = new URLSearchParams();
   params.set("sort", sort);
+  params.set("page", String(page));
+  params.set("limit", String(FEED_PAGE_SIZE));
   if (domain) params.set("domain", domain);
   if (q) params.set("q", q);
   const path = `/api/articles?${params.toString()}`;
   if (sort === "following") {
     try {
-      return await serverApiFetch<{ items: ArticleCardData[]; meta: { total: number } }>(path);
+      return await serverApiFetch<FeedResponse>(path);
     } catch (err) {
-      if (err instanceof ApiError && err.status === 401) {
-        return { items: [] as ArticleCardData[], meta: { total: 0 }, needsAuth: true };
-      }
-      return { items: [] as ArticleCardData[], meta: { total: 0 } };
+      if (err instanceof ApiError && err.status === 401) return emptyFeed(true);
+      return emptyFeed();
     }
   }
   try {
     const res = await fetch(`${API_URL}${path}`, { cache: "no-store" });
-    if (!res.ok) return { items: [] as ArticleCardData[], meta: { total: 0 } };
-    return res.json() as Promise<{ items: ArticleCardData[]; meta: { total: number } }>;
+    if (!res.ok) return emptyFeed();
+    return res.json() as Promise<FeedResponse>;
   } catch {
-    return { items: [] as ArticleCardData[], meta: { total: 0 } };
+    return emptyFeed();
   }
 }
 
@@ -87,15 +107,32 @@ function emptyCopy(sort: FeedSort, needsAuth: boolean): { title: string; body: s
   };
 }
 
+function pageLinkClass(enabled: boolean) {
+  return cn(
+    "rounded-full border border-line px-4 py-2 text-sm",
+    enabled
+      ? "text-ink hover:bg-primary hover:text-primary-foreground"
+      : "text-ink-muted",
+  );
+}
+
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ domain?: string; q?: string; sort?: string }>;
+  searchParams: Promise<{ domain?: string; q?: string; sort?: string; page?: string }>;
 }) {
   const sp = await searchParams;
   const sort = parseSort(sp.sort);
   const query = sp.q?.trim() ?? "";
-  const data = await getArticles(sort, sp.domain, query || undefined);
+  const page = parsePage(sp.page);
+  if (sp.page !== undefined && (sp.page !== String(page) || page === 1)) {
+    redirect(feedHref(sort, sp.domain, query || undefined, page));
+  }
+  const data = await getArticles(sort, sp.domain, query || undefined, page);
+  const totalPages = Math.max(1, data.meta?.totalPages ?? 1);
+  if (page > totalPages) {
+    redirect(feedHref(sort, sp.domain, query || undefined, totalPages));
+  }
   const needsAuth = "needsAuth" in data && data.needsAuth === true;
   const empty = query
     ? {
@@ -154,7 +191,36 @@ export default async function HomePage({
             )}
           </div>
         ) : (
-          <FeedArticleList items={data.items} />
+          <>
+            <FeedArticleList items={data.items} />
+            {totalPages > 1 ? (
+              <nav aria-label="Story pages" className="mt-8 flex items-center justify-between gap-3">
+                {page > 1 ? (
+                  <Link
+                    href={feedHref(sort, sp.domain, query || undefined, page - 1)}
+                    className={pageLinkClass(true)}
+                  >
+                    Previous
+                  </Link>
+                ) : (
+                  <span className={pageLinkClass(false)}>Previous</span>
+                )}
+                <p className="text-sm text-ink-muted">
+                  Page {page} of {totalPages}
+                </p>
+                {page < totalPages ? (
+                  <Link
+                    href={feedHref(sort, sp.domain, query || undefined, page + 1)}
+                    className={pageLinkClass(true)}
+                  >
+                    Next
+                  </Link>
+                ) : (
+                  <span className={pageLinkClass(false)}>Next</span>
+                )}
+              </nav>
+            ) : null}
+          </>
         )}
       </section>
     </div>
