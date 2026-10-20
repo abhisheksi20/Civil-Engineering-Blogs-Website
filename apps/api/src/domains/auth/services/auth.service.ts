@@ -189,6 +189,13 @@ export function sanitizeUser(user: User) {
     slug: user.slug,
     bio: user.bio,
     headline: user.headline,
+    social: {
+      linkedin: user.linkedinUrl,
+      facebook: user.facebookUrl,
+      x: user.xUrl,
+      instagram: user.instagramUrl,
+      youtube: user.youtubeUrl,
+    },
     avatar: user.avatar ?? null,
     role: user.role,
     createdAt: user.createdAt,

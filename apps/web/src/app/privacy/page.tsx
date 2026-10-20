@@ -12,7 +12,7 @@ export default function PrivacyPage() {
   return (
     <article className="max-w-2xl text-ink">
       <h1 className="font-serif text-4xl text-ink">Privacy</h1>
-      <p className="mt-3 text-sm text-ink-muted">Last updated 19 October 2026</p>
+      <p className="mt-3 text-sm text-ink-muted">Last updated 20 October 2026</p>
       <p className="mt-6 leading-relaxed">
         CivBlogs is a place to write and read civil engineering articles. This page explains
         what information the site handles, why, and how to reach us. An email address is
@@ -28,7 +28,7 @@ export default function PrivacyPage() {
         </li>
         <li>
           <span className="font-medium text-ink">Profile.</span> Optional headline,
-          bio, and avatar.
+          bio, avatar, and links to LinkedIn, Facebook, X, Instagram, or YouTube.
         </li>
         <li>
           <span className="font-medium text-ink">Verification code.</span> A 6-digit
@@ -71,7 +71,8 @@ export default function PrivacyPage() {
       <h2 className="mt-10 font-serif text-2xl text-ink">What other people can see</h2>
       <p className="mt-4 leading-relaxed">
         Your public profile shows your display name, profile address, headline, bio, avatar,
-        and published articles. Comments you post on articles are visible with that profile.
+        published articles, and any social pages you choose to add. Comments you post on
+        articles are visible with that profile.
       </p>
       <p className="mt-4 leading-relaxed">
         Your email, password hash, drafts, bookmarks, and reading history stay with your

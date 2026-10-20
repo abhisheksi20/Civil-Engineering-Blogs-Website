@@ -38,6 +38,11 @@ model User {
   slug         String   @unique
   bio          String   @default("")
   headline     String   @default("")
+  linkedinUrl  String   @default("") @map("linkedin_url")
+  facebookUrl  String   @default("") @map("facebook_url")
+  xUrl         String   @default("") @map("x_url")
+  instagramUrl String   @default("") @map("instagram_url")
+  youtubeUrl   String   @default("") @map("youtube_url")
   avatar       Json?
   role         UserRole @default(user)
   isSuspended  Boolean  @default(false) @map("is_suspended")

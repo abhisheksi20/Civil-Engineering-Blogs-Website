@@ -9,6 +9,7 @@ import {
 } from "./auth-limits.js";
 import { COMMENT_BODY_MAX_LENGTH } from "./comments.js";
 import { FEEDBACK_MESSAGE_MAX_LENGTH, FEEDBACK_PAGE_VALUES } from "./feedback.js";
+import { isAllowedSocialUrl, SOCIAL_URL_MAX_LENGTH, type SocialLinkKey } from "./social.js";
 import {
   articleStatusSchema,
   civilDomainSchema,
@@ -110,11 +111,31 @@ export const loginSchema = z.object({
 
 export type LoginInput = z.infer<typeof loginSchema>;
 
+function optionalSocialUrl(key: SocialLinkKey) {
+  return z
+    .string()
+    .trim()
+    .max(SOCIAL_URL_MAX_LENGTH, "That address is too long.")
+    .refine(
+      (value) => value === "" || isAllowedSocialUrl(key, value),
+      "Use the full https address from that site.",
+    );
+}
+
+export const socialLinksSchema = z.object({
+  linkedin: optionalSocialUrl("linkedin").optional(),
+  facebook: optionalSocialUrl("facebook").optional(),
+  x: optionalSocialUrl("x").optional(),
+  instagram: optionalSocialUrl("instagram").optional(),
+  youtube: optionalSocialUrl("youtube").optional(),
+});
+
 export const updateProfileSchema = z.object({
   displayName: z.string().trim().min(2).max(80).optional(),
   bio: z.string().trim().max(500).optional(),
   headline: z.string().trim().max(120).optional(),
   avatar: mediaAssetSchema.nullable().optional(),
+  social: socialLinksSchema.optional(),
 });
 
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;

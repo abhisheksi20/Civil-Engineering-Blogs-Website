@@ -5,6 +5,7 @@ import { ProfileDrafts } from "@/components/profile-drafts";
 import { ProfilePublishedArticles } from "@/components/profile-published-articles";
 import { ProfileReadingHistory } from "@/components/profile-reading-history";
 import { DeleteAccount } from "@/components/delete-account";
+import { ProfileSocialLinks, type ProfileSocialLinks as SocialLinks } from "@/components/profile-social-links";
 import { API_URL } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +21,7 @@ async function getProfile(slug: string) {
       slug: string;
       bio: string;
       headline: string;
+      social: SocialLinks;
     };
   }>;
   } catch {
@@ -64,6 +66,8 @@ export default async function ProfilePage({
 
       <h2 className="mt-10 font-serif text-2xl text-ink">Published articles</h2>
       <ProfilePublishedArticles profileSlug={slug} items={articles.items} />
+
+      <ProfileSocialLinks profileSlug={slug} social={profile.user.social} />
 
       <ProfileDrafts profileSlug={slug} />
 

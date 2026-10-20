@@ -14,6 +14,7 @@ import {
   loginSchema,
   registerSchema,
   articleListQuerySchema,
+  updateProfileSchema,
 } from "./schemas.js";
 
 describe("registerSchema", () => {
@@ -286,6 +287,39 @@ describe("articleListQuerySchema", () => {
 
   it("rejects an unknown feed sort", () => {
     const result = articleListQuerySchema.safeParse({ sort: "popular" });
+    expect(result.success).toBe(false);
+  });
+});
+
+describe("updateProfileSchema social links", () => {
+  it("accepts a LinkedIn https address and an empty box", () => {
+    const result = updateProfileSchema.safeParse({
+      social: {
+        linkedin: "https://www.linkedin.com/in/ada",
+        facebook: "",
+      },
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects a Facebook field that points somewhere else", () => {
+    const result = updateProfileSchema.safeParse({
+      social: { facebook: "https://example.com/me" },
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects an address that is not https", () => {
+    const result = updateProfileSchema.safeParse({
+      social: { x: "http://x.com/ada" },
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects an address over the length limit", () => {
+    const result = updateProfileSchema.safeParse({
+      social: { youtube: `https://youtube.com/${"a".repeat(300)}` },
+    });
     expect(result.success).toBe(false);
   });
 });

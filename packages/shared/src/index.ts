@@ -8,5 +8,6 @@ export * from "./feedback.js";
 export * from "./feed.js";
 export * from "./media-url.js";
 export * from "./schemas.js";
+export * from "./social.js";
 export * from "./safe-url.js";
 export * from "./tiptap-sanitize.js";

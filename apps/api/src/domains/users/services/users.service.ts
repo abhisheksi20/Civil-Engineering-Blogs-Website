@@ -26,6 +26,13 @@ export async function updateProfile(userId: string, input: UpdateProfileInput) {
   if (input.displayName !== undefined) data.displayName = input.displayName;
   if (input.bio !== undefined) data.bio = input.bio;
   if (input.headline !== undefined) data.headline = input.headline;
+  if (input.social) {
+    if (input.social.linkedin !== undefined) data.linkedinUrl = input.social.linkedin;
+    if (input.social.facebook !== undefined) data.facebookUrl = input.social.facebook;
+    if (input.social.x !== undefined) data.xUrl = input.social.x;
+    if (input.social.instagram !== undefined) data.instagramUrl = input.social.instagram;
+    if (input.social.youtube !== undefined) data.youtubeUrl = input.social.youtube;
+  }
   if (input.avatar !== undefined) {
     data.avatar = input.avatar === null ? Prisma.JsonNull : input.avatar;
   }
