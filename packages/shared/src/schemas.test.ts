@@ -316,6 +316,13 @@ describe("updateProfileSchema social links", () => {
     expect(result.success).toBe(false);
   });
 
+  it("rejects a sign-in hidden in the address", () => {
+    const result = updateProfileSchema.safeParse({
+      social: { linkedin: "https://user:secret@linkedin.com/in/ada" },
+    });
+    expect(result.success).toBe(false);
+  });
+
   it("rejects an address over the length limit", () => {
     const result = updateProfileSchema.safeParse({
       social: { youtube: `https://youtube.com/${"a".repeat(300)}` },
