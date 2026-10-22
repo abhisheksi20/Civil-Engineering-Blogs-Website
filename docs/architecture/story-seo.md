@@ -8,7 +8,7 @@ How a published story is exposed to search.
 
 `/articles/:slug` loads the story on the server, including the session cookie so the author can still open a draft. The first HTML includes the title, the subtitle, and the story body. Likes, comments, and reading progress still load in the browser.
 
-The page title is the story title. The short description is the subtitle, cut at 160 characters. A draft sets `noindex`. Anyone who is not the author gets “Article not found” and no story text.
+The page title is the story title. The short description is the subtitle, cut at 160 characters. The document head also points at the construction-site photo for the tab icon and for link previews. A draft sets `noindex`. Anyone who is not the author gets “Article not found” and no story text.
 
 ## Sitemap and crawl rules
 
@@ -26,6 +26,7 @@ Links use `WEB_PUBLIC_ORIGIN` when it is set. Otherwise they use `http://localho
 
 - [x] Server-rendered story title, subtitle, and body
 - [x] Per-story title and description
+- [x] Construction-site photo in the document head
 - [x] Drafts excluded from public HTML and the sitemap
 - [x] Sitemap of home, published stories, and public profiles
 - [x] Crawl rules for private pages

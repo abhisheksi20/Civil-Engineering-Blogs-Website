@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cache } from "react";
 import { ApiError } from "@/lib/api";
+import { SITE_SHARE_IMAGE } from "@/lib/share-image";
 import { serverApiFetch } from "@/lib/server-api";
 import { ArticleView, type Article } from "./article-view";
 
@@ -36,6 +37,12 @@ export async function generateMetadata({
         title: article.title,
         description: storyDescription(article),
         type: "article",
+        images: [
+          {
+            url: SITE_SHARE_IMAGE,
+            alt: "Workers on a construction site at sunset",
+          },
+        ],
       },
     };
   } catch {
