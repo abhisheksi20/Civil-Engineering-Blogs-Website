@@ -202,6 +202,16 @@ export const deleteAccountSchema = z.object({
 
 export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;
 
+export const FOLLOW_LIST_PAGE_SIZE = 8;
+export const FOLLOW_LIST_MAX_LIMIT = 50;
+
+export const followListQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(FOLLOW_LIST_MAX_LIMIT).default(FOLLOW_LIST_PAGE_SIZE),
+});
+
+export type FollowListQuery = z.infer<typeof followListQuerySchema>;
+
 export const articleFeedSortSchema = z.enum(["latest", "trending", "all", "following"]);
 
 export type ArticleFeedSort = z.infer<typeof articleFeedSortSchema>;

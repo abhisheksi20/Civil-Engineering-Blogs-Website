@@ -1,7 +1,7 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { createCommentSchema } from "@civblogs/shared";
+import { createCommentSchema, followListQuerySchema } from "@civblogs/shared";
 import { z } from "zod";
-import { parseBody, parseParams } from "../../../shared/validation/parse.js";
+import { parseBody, parseParams, parseQuery } from "../../../shared/validation/parse.js";
 import { requireAuth, requireAdmin } from "../../auth/auth.plugin.js";
 import {
   bookmarkArticle,
@@ -93,8 +93,9 @@ export async function unfollowController(request: FastifyRequest, reply: Fastify
 
 export async function listFollowsController(request: FastifyRequest, reply: FastifyReply) {
   const user = requireAuth(request, reply);
-  const users = await listFollows(user.id);
-  return reply.send({ users });
+  const query = parseQuery(followListQuerySchema, request);
+  const result = await listFollows(user.id, query.page, query.limit);
+  return reply.send(result);
 }
 
 const hideCommentBody = z.object({

@@ -39,6 +39,7 @@ Default when `sort` is omitted is the previous list: all published articles, new
 - Topic links keep the current sort: `apps/web/src/components/sidebar-nav.tsx`
 - Weights: `packages/shared/src/feed.ts`
 - List query: `apps/api/src/domains/articles/services/articles.service.ts`
+- Each card shows the story’s cover picture when that story has one. Stories without a cover stay text.
 
 ## Implementation status
 
@@ -47,4 +48,5 @@ Default when `sort` is omitted is the previous list: all published articles, new
 - [x] Domain filter kept when switching sort
 - [x] Profile and draft lists ignore sort
 - [x] Home list pages of 20, with Previous and Next
+- [x] A story card shows its cover picture when the story has one
 - [ ] Pre-aggregated trending table for a larger event volume

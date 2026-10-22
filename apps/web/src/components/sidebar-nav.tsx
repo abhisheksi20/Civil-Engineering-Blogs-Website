@@ -3,6 +3,7 @@
 import {
   CIVIL_DOMAINS,
   CIVIL_DOMAIN_LABELS,
+  FOLLOW_LIST_PAGE_SIZE,
   type CivilDomain,
 } from "@civblogs/shared";
 import Link from "next/link";
@@ -43,6 +44,10 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
   const activeQuery = onHomeFeed ? searchParams.get("q") : null;
   const [following, setFollowing] = useState<FollowedUser[]>([]);
   const [followingLoaded, setFollowingLoaded] = useState(false);
+  const [followingPage, setFollowingPage] = useState(1);
+  const [followingPages, setFollowingPages] = useState(1);
+  const [showingMore, setShowingMore] = useState(false);
+  const [followingError, setFollowingError] = useState<string | null>(null);
 
   function topicHref(domain?: string): string {
     const params = new URLSearchParams();
@@ -58,16 +63,29 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
   useEffect(() => {
     if (!loaded || !user) {
       setFollowing([]);
+      setFollowingPage(1);
+      setFollowingPages(1);
       setFollowingLoaded(false);
+      setFollowingError(null);
       return;
     }
     let cancelled = false;
     (async () => {
       try {
-        const data = await apiFetch<{ users: FollowedUser[] }>("/api/users/me/follows");
-        if (!cancelled) setFollowing(data.users);
+        const data = await apiFetch<{
+          users: FollowedUser[];
+          meta: { page: number; totalPages: number };
+        }>(`/api/users/me/follows?page=1&limit=${FOLLOW_LIST_PAGE_SIZE}`);
+        if (cancelled) return;
+        setFollowing(data.users);
+        setFollowingPage(data.meta.page);
+        setFollowingPages(data.meta.totalPages);
+        setFollowingError(null);
       } catch {
-        if (!cancelled) setFollowing([]);
+        if (!cancelled) {
+          setFollowing([]);
+          setFollowingError("Could not load the people you follow.");
+        }
       } finally {
         if (!cancelled) setFollowingLoaded(true);
       }
@@ -76,6 +94,29 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
       cancelled = true;
     };
   }, [loaded, user?.id]);
+
+  async function showMoreFollowing() {
+    if (showingMore || followingPage >= followingPages) return;
+    setShowingMore(true);
+    setFollowingError(null);
+    try {
+      const nextPage = followingPage + 1;
+      const data = await apiFetch<{
+        users: FollowedUser[];
+        meta: { page: number; totalPages: number };
+      }>(`/api/users/me/follows?page=${nextPage}&limit=${FOLLOW_LIST_PAGE_SIZE}`);
+      setFollowing((current) => {
+        const seen = new Set(current.map((author) => author.id));
+        return [...current, ...data.users.filter((author) => !seen.has(author.id))];
+      });
+      setFollowingPage(data.meta.page);
+      setFollowingPages(data.meta.totalPages);
+    } catch {
+      setFollowingError("Could not show more. Try again.");
+    } finally {
+      setShowingMore(false);
+    }
+  }
 
   return (
     <nav className="space-y-6" aria-label="Feed and topics">
@@ -124,26 +165,46 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
             <p className="mt-2 text-sm text-ink-muted">Loading…</p>
           ) : following.length === 0 ? (
             <p className="mt-2 text-sm leading-snug text-ink-muted">
-              Follow authors from articles to see them here.
+              {followingError ?? "Follow authors from articles to see them here."}
             </p>
           ) : (
-            <ul className="scrollbar-subtle mt-2 max-h-[min(40vh,16rem)] space-y-0.5 overflow-y-auto pr-1">
-              {following.map((author) => (
-                <li key={author.id}>
-                  <Link
-                    href={`/u/${author.slug}`}
-                    onClick={onNavigate}
-                    className={cn(
-                      sidebarLinkClass(pathname === `/u/${author.slug}`),
-                      "truncate",
-                    )}
-                    title={author.displayName}
-                  >
-                    {author.displayName}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className="scrollbar-subtle mt-2 max-h-[min(40vh,16rem)] space-y-0.5 overflow-y-auto pr-1">
+                {following.map((author) => (
+                  <li key={author.id}>
+                    <Link
+                      href={`/u/${author.slug}`}
+                      onClick={onNavigate}
+                      className={cn(
+                        sidebarLinkClass(pathname === `/u/${author.slug}`),
+                        "truncate",
+                      )}
+                      title={author.displayName}
+                    >
+                      {author.displayName}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              {followingPage < followingPages ? (
+                <button
+                  type="button"
+                  onClick={() => void showMoreFollowing()}
+                  disabled={showingMore}
+                  aria-busy={showingMore}
+                  className={cn(
+                    "mt-2 w-full rounded-md px-2.5 py-2 text-left text-sm text-ink",
+                    "hover:bg-primary hover:text-primary-foreground",
+                    "disabled:cursor-wait disabled:opacity-70",
+                  )}
+                >
+                  Show more
+                </button>
+              ) : null}
+              {followingError ? (
+                <p className="mt-2 text-sm text-ink-muted">{followingError}</p>
+              ) : null}
+            </>
           )}
         </div>
       ) : null}

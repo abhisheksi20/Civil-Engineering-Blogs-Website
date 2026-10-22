@@ -1,6 +1,6 @@
 import { Clock, Heart, Pencil, Eye } from "lucide-react";
 import Link from "next/link";
-import { CIVIL_DOMAIN_LABELS, type CivilDomain } from "@civblogs/shared";
+import { CIVIL_DOMAIN_LABELS, isSafeHref, type CivilDomain } from "@civblogs/shared";
 import { canResume, readingTimeLabel } from "@/lib/reading";
 import { cn } from "@/lib/utils";
 
@@ -43,6 +43,12 @@ function readTime(wordCount?: number) {
   return readingTimeLabel(wordCount ?? 0);
 }
 
+function coverSrc(cover?: { url?: string } | null): string | null {
+  const url = cover?.url?.trim() ?? "";
+  if (!url || !isSafeHref(url) || !url.toLowerCase().startsWith("https://")) return null;
+  return url;
+}
+
 type ArticleCardProps = {
   article: ArticleCardData;
   /** When set, shows a primary action to open the write editor (e.g. on profile). */
@@ -62,6 +68,7 @@ export function ArticleCard({
   );
   const readLabel = readTime(article.wordCount);
   const iconMeta = "size-3.5 shrink-0 opacity-70";
+  const cover = coverSrc(article.coverImage);
 
   return (
     <article className={cn("border-b border-line py-8 first:pt-2")}>
@@ -105,6 +112,18 @@ export function ArticleCard({
         <p className={cn("mt-2 line-clamp-2 text-[1.05rem] leading-relaxed text-ink-muted")}>
           {article.subtitle}
         </p>
+      ) : null}
+
+      {cover ? (
+        <Link href={`/articles/${article.slug}`} className="mt-4 block">
+          {/* Cover size comes from the file; the list shows one picture. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={cover}
+            alt={article.title}
+            className="max-h-72 w-full rounded-sm object-cover"
+          />
+        </Link>
       ) : null}
 
       <div className={cn("mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-muted")}>

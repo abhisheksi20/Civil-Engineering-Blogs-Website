@@ -14,6 +14,8 @@ import {
   loginSchema,
   registerSchema,
   articleListQuerySchema,
+  followListQuerySchema,
+  FOLLOW_LIST_MAX_LIMIT,
   updateProfileSchema,
 } from "./schemas.js";
 
@@ -327,6 +329,24 @@ describe("updateProfileSchema social links", () => {
     const result = updateProfileSchema.safeParse({
       social: { youtube: `https://youtube.com/${"a".repeat(300)}` },
     });
+    expect(result.success).toBe(false);
+  });
+});
+
+describe("followListQuerySchema", () => {
+  it("defaults to the first page of eight", () => {
+    const result = followListQuerySchema.parse({});
+    expect(result.page).toBe(1);
+    expect(result.limit).toBe(8);
+  });
+
+  it("rejects a page size over the limit", () => {
+    const result = followListQuerySchema.safeParse({ limit: FOLLOW_LIST_MAX_LIMIT + 1 });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects page zero", () => {
+    const result = followListQuerySchema.safeParse({ page: 0 });
     expect(result.success).toBe(false);
   });
 });

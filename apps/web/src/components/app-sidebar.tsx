@@ -15,13 +15,11 @@ function SidebarNavFallback() {
 export function AppSidebar() {
   return (
     <aside
-      className="hidden w-56 shrink-0 lg:block"
+      className="scrollbar-subtle sticky top-24 hidden max-h-[calc(100dvh-6rem)] w-56 shrink-0 self-start overflow-y-auto overscroll-y-contain lg:block"
       aria-label="Site navigation"
     >
       <Suspense fallback={<SidebarNavFallback />}>
-        <div className="sticky top-24">
-          <SidebarNav />
-        </div>
+        <SidebarNav />
       </Suspense>
     </aside>
   );

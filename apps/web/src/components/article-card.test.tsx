@@ -16,6 +16,27 @@ describe("ArticleCard", () => {
     expect(screen.getByText("Draft")).toBeTruthy();
   });
 
+  it("shows the cover picture when the story has one", () => {
+    render(
+      <ArticleCard
+        article={{
+          ...base,
+          coverImage: { url: "https://res.cloudinary.com/demo/image/upload/cover.jpg" },
+        }}
+      />,
+    );
+    const picture = screen.getByRole("img", { name: "Test Title" });
+    expect(picture).toHaveAttribute(
+      "src",
+      "https://res.cloudinary.com/demo/image/upload/cover.jpg",
+    );
+  });
+
+  it("leaves the card without a picture when there is no cover", () => {
+    render(<ArticleCard article={base} />);
+    expect(screen.queryByRole("img")).toBeNull();
+  });
+
   it("shows continue writing when editHref is set", () => {
     render(
       <ArticleCard

@@ -283,33 +283,44 @@ export async function unfollowUser(followerId: string, followingId: string) {
   return { following: false, removed: removed.count > 0 };
 }
 
-export async function listFollows(followerId: string) {
-  const rows = await prisma.follow.findMany({
-    where: { followerId },
-    orderBy: { createdAt: "desc" },
-    include: {
-      following: {
-        select: {
-          id: true,
-          displayName: true,
-          slug: true,
-          headline: true,
-          avatar: true,
-          isSuspended: true,
+export async function listFollows(followerId: string, page: number, limit: number) {
+  const where = { followerId, following: { isSuspended: false } };
+  const [total, rows] = await Promise.all([
+    prisma.follow.count({ where }),
+    prisma.follow.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      skip: (page - 1) * limit,
+      take: limit,
+      include: {
+        following: {
+          select: {
+            id: true,
+            displayName: true,
+            slug: true,
+            headline: true,
+            avatar: true,
+          },
         },
       },
-    },
-  });
+    }),
+  ]);
 
-  return rows
-    .filter((row) => !row.following.isSuspended)
-    .map((row) => ({
+  return {
+    users: rows.map((row) => ({
       id: row.following.id,
       displayName: row.following.displayName,
       slug: row.following.slug,
       headline: row.following.headline,
       avatar: row.following.avatar ?? null,
-    }));
+    })),
+    meta: {
+      page,
+      limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    },
+  };
 }
 
 export async function hideComment(commentId: string) {
