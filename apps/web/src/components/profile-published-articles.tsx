@@ -68,7 +68,7 @@ export function ProfilePublishedArticles({
   }
 
   return (
-    <div className="mt-2">
+    <div className="mt-2 space-y-4">
       {error ? (
         <AlertBanner
           className="mb-4"

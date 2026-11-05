@@ -12,7 +12,7 @@ export function SiteHeader() {
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 w-full border-b border-line",
+        "sticky top-0 z-40 w-full border-b border-line shadow-bar",
         "bg-surface/95 backdrop-blur-sm supports-[backdrop-filter]:bg-surface/90",
       )}
     >
@@ -40,7 +40,7 @@ export function SiteHeader() {
             href="/write"
             className={cn(
               "inline-flex size-9 items-center justify-center rounded-full lg:hidden",
-              "bg-primary text-primary-foreground hover:bg-primary-hover hover:text-primary-foreground",
+              "bg-primary text-primary-foreground shadow-sm hover:bg-primary-hover hover:text-primary-foreground",
             )}
             aria-label="Write"
           >

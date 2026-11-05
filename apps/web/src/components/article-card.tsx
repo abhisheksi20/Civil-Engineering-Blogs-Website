@@ -71,7 +71,11 @@ export function ArticleCard({
   const cover = coverSrc(article.coverImage);
 
   return (
-    <article className={cn("border-b border-line py-8 first:pt-2")}>
+    <article
+      className={cn(
+        "rounded-xl border border-line bg-surface p-5 shadow-elevate transition-shadow duration-200 hover:shadow-elevate-hover sm:p-6",
+      )}
+    >
       <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
         {isDraft ? (
           <span
@@ -121,7 +125,7 @@ export function ArticleCard({
           <img
             src={cover}
             alt={article.title}
-            className="max-h-72 w-full rounded-sm object-cover"
+            className="max-h-72 w-full rounded-xl object-cover"
           />
         </Link>
       ) : null}
@@ -164,7 +168,7 @@ export function ArticleCard({
           <Link
             href={editHref}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-sm text-primary-foreground",
+              "inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-sm text-primary-foreground shadow-sm",
               "transition-colors hover:bg-primary-hover hover:text-primary-foreground",
             )}
           >

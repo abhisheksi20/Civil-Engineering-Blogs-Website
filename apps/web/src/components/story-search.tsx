@@ -103,7 +103,7 @@ export function StorySearch() {
           }}
           placeholder="Search titles, subtitles, tags, writers"
           aria-busy={pending}
-          className="h-9 w-full rounded-full border border-line bg-surface pr-3 pl-9 text-sm text-ink placeholder:text-ink-muted"
+          className="h-9 w-full rounded-xl border border-line bg-surface pr-3 pl-9 text-sm text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
         />
         <span className="sr-only" aria-live="polite">
           {pending ? "Searching stories" : ""}

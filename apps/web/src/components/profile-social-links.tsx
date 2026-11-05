@@ -140,7 +140,7 @@ export function ProfileSocialLinks({
                     setSaved(false);
                     setLinks((current) => ({ ...current, [key]: event.target.value }));
                   }}
-                  className="mt-1 h-10 w-full rounded-md border border-line bg-bg px-3 text-sm text-ink"
+                  className="mt-1 h-10 w-full rounded-xl border border-line bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-bg px-3 text-sm text-ink"
                 />
               </label>
             ))}

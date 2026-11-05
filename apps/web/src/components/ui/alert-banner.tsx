@@ -28,7 +28,7 @@ export function AlertBanner({
     <div
       role="alert"
       className={cn(
-        "flex gap-3 rounded-lg border px-4 py-3 text-sm",
+        "flex gap-3 rounded-xl border px-4 py-3 text-sm",
         variantStyles[variant],
         className,
       )}
@@ -43,7 +43,7 @@ export function AlertBanner({
           type="button"
           onClick={onDismiss}
           className={cn(
-            "shrink-0 rounded-md p-1 opacity-70 transition-opacity",
+            "shrink-0 rounded-xl p-1 opacity-70 transition-opacity",
             "hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2",
           )}
           aria-label="Dismiss"

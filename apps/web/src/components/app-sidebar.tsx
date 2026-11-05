@@ -7,7 +7,7 @@ function SidebarNavFallback() {
   return (
     <div className="space-y-4" aria-hidden>
       <div className="h-4 w-16 animate-pulse rounded bg-hover" />
-      <div className="h-24 animate-pulse rounded-md bg-hover" />
+      <div className="h-24 animate-pulse rounded-xl bg-hover" />
     </div>
   );
 }

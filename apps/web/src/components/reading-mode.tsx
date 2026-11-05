@@ -362,7 +362,7 @@ export function ReadingMode({
                     type="button"
                     onClick={() => jumpTo(heading.id)}
                     className={cn(
-                      "w-full rounded-md px-2 py-1.5 text-left text-sm",
+                      "w-full rounded-xl px-2 py-1.5 text-left text-sm",
                       activeId === heading.id
                         ? "bg-hover text-ink"
                         : "text-ink-muted hover:bg-hover hover:text-ink",

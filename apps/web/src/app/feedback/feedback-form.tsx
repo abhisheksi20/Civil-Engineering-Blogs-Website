@@ -127,7 +127,7 @@ export function FeedbackForm() {
         required
         value={page}
         onChange={(event) => setPage(event.target.value as FeedbackPage | "")}
-        className="mt-2 h-11 w-full rounded-md border border-line bg-bg px-3 text-base text-ink"
+        className="mt-2 h-11 w-full rounded-xl border border-line bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-bg px-3 text-base text-ink"
       >
         <option value="">Choose a page</option>
         {FEEDBACK_PAGE_VALUES.map((value) => (
@@ -148,7 +148,7 @@ export function FeedbackForm() {
         rows={6}
         value={message}
         onChange={(event) => setMessage(event.target.value)}
-        className="mt-2 w-full rounded-md border border-line bg-bg p-3 text-base leading-relaxed text-ink"
+        className="mt-2 w-full rounded-xl border border-line bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-bg p-3 text-base leading-relaxed text-ink"
         placeholder="For example: I could not find stories about concrete, or a page did not open."
       />
       <p className="mt-1 text-sm text-ink-muted">{remaining} characters left</p>

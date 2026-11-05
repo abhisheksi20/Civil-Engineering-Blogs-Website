@@ -76,7 +76,7 @@ export function EquationModal({
         aria-labelledby={titleId}
         aria-describedby={hintId}
         onKeyDown={trapTab}
-        className="relative z-10 w-full max-w-lg rounded-2xl border border-neutral-200 bg-white p-5 shadow-lg"
+        className="relative z-10 w-full max-w-lg rounded-2xl border border-neutral-200 bg-white p-5 shadow-elevate"
       >
         <h2 id={titleId} className="font-serif text-xl text-neutral-900">
           {block ? "Equation block" : "Inline equation"}
@@ -101,12 +101,12 @@ export function EquationModal({
               insert();
             }
           }}
-          className="mt-1 w-full resize-y rounded-lg border border-neutral-200 px-3 py-2 font-mono text-sm text-neutral-900"
+          className="mt-1 w-full resize-y rounded-xl border border-neutral-200 px-3 py-2 font-mono text-sm text-neutral-900"
         />
         <p className="mt-1 text-right text-xs text-neutral-500">
           {latex.length} / {MATH_LATEX_MAX_LENGTH}
         </p>
-        <div className="mt-3 min-h-16 overflow-x-auto rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-4 text-neutral-900">
+        <div className="mt-3 min-h-16 overflow-x-auto rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-4 text-neutral-900">
           {previewHtml ? (
             <div dangerouslySetInnerHTML={{ __html: previewHtml }} />
           ) : (

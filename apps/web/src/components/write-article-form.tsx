@@ -401,7 +401,7 @@ async function openPreview() {
                   name="contentType"
 value={contentType}
                   onChange={(event) => setContentType(event.target.value)}
-                  className="mt-1 h-10 w-full rounded-md border border-line bg-bg px-3 text-ink"
+                  className="mt-1 h-10 w-full rounded-xl border border-line bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-bg px-3 text-ink"
                 >
                   {CONTENT_TYPES.map((type) => (
                     <option key={type} value={type}>
@@ -447,7 +447,7 @@ value={contentType}
                   value={tags}
                   onChange={(event) => setTags(event.target.value)}
                   placeholder="concrete, foundation, IS456"
-                  className="mt-1 h-10 w-full rounded-md border border-line bg-bg px-3 text-ink"
+                  className="mt-1 h-10 w-full rounded-xl border border-line bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-bg px-3 text-ink"
                 />
               </label>
 
@@ -459,7 +459,7 @@ value={contentType}
                     maxLength={SERIES_TITLE_MAX_LENGTH}
                     defaultValue={initial?.seriesTitle ?? ""}
                     placeholder="Bridge design"
-                    className="mt-1 h-10 w-full rounded-md border border-line bg-bg px-3 text-ink"
+                    className="mt-1 h-10 w-full rounded-xl border border-line bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-bg px-3 text-ink"
                   />
                 </label>
                 <label className="block text-sm text-ink-soft">
@@ -470,7 +470,7 @@ value={contentType}
                     min={SERIES_PART_MIN}
                     max={SERIES_PART_MAX}
                     defaultValue={initial?.seriesPart ?? ""}
-                    className="mt-1 h-10 w-full rounded-md border border-line bg-bg px-3 text-ink"
+                    className="mt-1 h-10 w-full rounded-xl border border-line bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-bg px-3 text-ink"
                   />
                 </label>
               </div>

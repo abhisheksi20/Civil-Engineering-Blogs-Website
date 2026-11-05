@@ -123,7 +123,7 @@ function CommentBox({
         value={value}
         maxLength={COMMENT_BODY_MAX_LENGTH}
         onChange={(event) => onChange(event.target.value)}
-        className="min-h-24 w-full rounded-md border border-line bg-bg p-3 text-sm text-ink"
+        className="min-h-24 w-full rounded-xl border border-line bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-bg p-3 text-sm text-ink"
         placeholder={placeholder}
       />
       <p className="mt-1 text-xs text-neutral-500">
@@ -738,7 +738,7 @@ export function ArticleView({
                             value={replyBody}
                             maxLength={COMMENT_BODY_MAX_LENGTH}
                             onChange={(e) => setReplyBody(e.target.value)}
-className="min-h-20 w-full rounded-md border border-line bg-bg p-3 text-sm text-ink"
+className="min-h-20 w-full rounded-xl border border-line bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-bg p-3 text-sm text-ink"
                             placeholder="Write a reply…"
                             autoFocus
                           />

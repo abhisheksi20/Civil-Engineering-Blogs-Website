@@ -22,7 +22,7 @@ type FollowedUser = {
 
 function sidebarLinkClass(active: boolean) {
   return cn(
-    "block rounded-md px-2.5 py-2 text-sm transition-colors sm:py-1.5",
+    "block rounded-xl px-2.5 py-2 text-sm transition-colors sm:py-1.5",
     active
       ? "bg-primary text-primary-foreground hover:bg-primary-hover hover:text-primary-foreground"
       : "text-ink-muted hover:bg-primary hover:text-primary-foreground",
@@ -193,7 +193,7 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
                   disabled={showingMore}
                   aria-busy={showingMore}
                   className={cn(
-                    "mt-2 w-full rounded-md px-2.5 py-2 text-left text-sm text-ink",
+                    "mt-2 w-full rounded-xl px-2.5 py-2 text-left text-sm text-ink",
                     "hover:bg-primary hover:text-primary-foreground",
                     "disabled:cursor-wait disabled:opacity-70",
                   )}

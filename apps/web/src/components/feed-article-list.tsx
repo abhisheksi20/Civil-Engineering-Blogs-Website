@@ -39,7 +39,7 @@ export function FeedArticleList({ items }: FeedArticleListProps) {
       initial="initial"
       animate="animate"
       variants={listStagger}
-      className="pt-2"
+      className="space-y-4 pt-2"
     >
       {items.map((article) => (
         <m.div

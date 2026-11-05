@@ -10,7 +10,7 @@ import { useAuthStore } from "@/stores/auth-store";
 const iconNav = "size-4 shrink-0 opacity-80";
 
 const mobilePanelLink = cn(
-  "flex w-full items-center gap-2 rounded-md px-2.5 py-2.5 text-sm",
+  "flex w-full items-center gap-2 rounded-xl px-2.5 py-2.5 text-sm",
   "text-ink-soft transition-colors hover:bg-primary hover:text-primary-foreground",
 );
 
@@ -103,7 +103,7 @@ export function SiteNav() {
     "inline-flex items-center gap-1.5 text-ink-muted transition-colors hover:text-ink",
   );
   const primaryClass = cn(
-    "inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-primary-foreground",
+    "inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-primary-foreground shadow-sm",
     "transition-colors hover:bg-primary-hover hover:text-primary-foreground",
   );
 

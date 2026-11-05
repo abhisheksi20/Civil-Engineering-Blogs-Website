@@ -84,7 +84,7 @@ export function MobileNavProvider({ children }: { children: ReactNode }) {
               type="button"
               onClick={close}
               className={cn(
-                "inline-flex size-9 items-center justify-center rounded-md",
+                "inline-flex size-9 items-center justify-center rounded-xl",
                 "text-ink-muted hover:bg-hover hover:text-ink",
               )}
               aria-label="Close menu"
@@ -114,7 +114,7 @@ export function MobileNavMenuButton() {
       type="button"
       onClick={toggle}
       className={cn(
-        "inline-flex size-9 shrink-0 items-center justify-center rounded-md lg:hidden",
+        "inline-flex size-9 shrink-0 items-center justify-center rounded-xl lg:hidden",
         "text-ink-soft hover:bg-hover hover:text-ink",
       )}
       aria-expanded={open}

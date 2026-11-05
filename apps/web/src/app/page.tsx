@@ -172,7 +172,7 @@ export default async function HomePage({
               <Link
                 href={`/login?next=${encodeURIComponent("/?sort=following")}`}
                 className={cn(
-                  "mt-6 inline-block rounded-full bg-primary px-5 py-2 text-sm text-primary-foreground",
+                  "mt-6 inline-block rounded-full bg-primary px-5 py-2 text-sm text-primary-foreground shadow-sm",
                   "hover:bg-primary-hover hover:text-primary-foreground",
                 )}
               >
@@ -182,7 +182,7 @@ export default async function HomePage({
               <Link
                 href="/write"
                 className={cn(
-                  "mt-6 inline-block rounded-full bg-primary px-5 py-2 text-sm text-primary-foreground",
+                  "mt-6 inline-block rounded-full bg-primary px-5 py-2 text-sm text-primary-foreground shadow-sm",
                   "hover:bg-primary-hover hover:text-primary-foreground",
                 )}
               >

@@ -25,6 +25,9 @@
   --tone-warning-border: #fde68a;
   --tone-warning-text: #78350f;
   --font-sans: "IBM Plex Sans", "Segoe UI", sans-serif;
+  --elevate: 0 1px 2px rgb(0 0 0 / 0.05), 0 10px 24px rgb(0 0 0 / 0.06);
+  --elevate-hover: 0 8px 20px rgb(0 0 0 / 0.08), 0 18px 36px rgb(0 0 0 / 0.07);
+  --elevate-bar: 0 1px 2px rgb(0 0 0 / 0.05);
 }
 
 html.dark {
@@ -49,6 +52,9 @@ html.dark {
   --tone-warning-bg: #3b2a0a;
   --tone-warning-border: #92400e;
   --tone-warning-text: #fde68a;
+  --elevate: 0 1px 2px rgb(0 0 0 / 0.45), 0 12px 28px rgb(0 0 0 / 0.5);
+  --elevate-hover: 0 10px 24px rgb(0 0 0 / 0.55);
+  --elevate-bar: 0 1px 2px rgb(0 0 0 / 0.45);
 }
 
 /* Trial: Cool Coastal. Remove data-palette="coastal" from layout.tsx to restore the tokens above. */
@@ -119,7 +125,7 @@ html.dark[data-palette="harmony"] {
   --progress-track: #4a4d4a;
 }
 
-/* Trial: Deep Sea. Cerulean is the action color. Fresh Sky is only the reading bar. */
+/* Trial: Deep Sea. Buttons and the reading bar use a navy-to-cerulean gradient. */
 html[data-palette="deep-sea"] {
   --bg: #ffffff;
   --surface: #f4fafd;
@@ -150,6 +156,72 @@ html.dark[data-palette="deep-sea"] {
   --primary-foreground: #ffffff;
   --progress: #00a8e8;
   --progress-track: #0e4d70;
+}
+
+html[data-palette="deep-sea"] .bg-primary,
+html[data-palette="deep-sea"] .bg-progress {
+  background-image: linear-gradient(90deg, #003459 0%, #007ea7 100%);
+}
+
+html[data-palette="deep-sea"] .bg-primary:hover,
+html[data-palette="deep-sea"] .hover\:bg-primary:hover,
+html[data-palette="deep-sea"] .hover\:bg-primary-hover:hover {
+  background-image: linear-gradient(90deg, #002640 0%, #006994 100%);
+}
+
+/* Trial: Ink. Neutral page, black gradient on buttons and the reading bar. */
+html[data-palette="ink"] {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --ink: #0a0a0a;
+  --ink-soft: #404040;
+  --ink-muted: #6b6b6b;
+  --line: #e5e5e5;
+  --hover: #f5f5f5;
+  --chip: #e5e5e5;
+  --primary: #171717;
+  --primary-hover: #0a0a0a;
+  --primary-foreground: #ffffff;
+  --progress: #171717;
+  --progress-track: #d4d4d4;
+}
+
+html.dark[data-palette="ink"] {
+  --bg: #0a0a0a;
+  --surface: #141414;
+  --ink: #f5f5f5;
+  --ink-soft: #d4d4d4;
+  --ink-muted: #a3a3a3;
+  --line: #2e2e2e;
+  --hover: #1f1f1f;
+  --chip: #2a2a2a;
+  --primary: #262626;
+  --primary-hover: #3a3a3a;
+  --primary-foreground: #ffffff;
+  --progress: #404040;
+  --progress-track: #2e2e2e;
+}
+
+html[data-palette="ink"] .bg-primary,
+html[data-palette="ink"] .bg-progress {
+  background-image: linear-gradient(90deg, #0a0a0a 0%, #404040 100%);
+}
+
+html[data-palette="ink"] .bg-primary:hover,
+html[data-palette="ink"] .hover\:bg-primary:hover,
+html[data-palette="ink"] .hover\:bg-primary-hover:hover {
+  background-image: linear-gradient(90deg, #000000 0%, #2a2a2a 100%);
+}
+
+html.dark[data-palette="ink"] .bg-primary,
+html.dark[data-palette="ink"] .bg-progress {
+  background-image: linear-gradient(90deg, #262626 0%, #525252 100%);
+}
+
+html.dark[data-palette="ink"] .bg-primary:hover,
+html.dark[data-palette="ink"] .hover\:bg-primary:hover,
+html.dark[data-palette="ink"] .hover\:bg-primary-hover:hover {
+  background-image: linear-gradient(90deg, #333333 0%, #666666 100%);
 }
 
 /* Trial: Golden Peach Sand. Coral is a light fill, so labels stay Jet Black. Silver is for lines, not sentences. */
@@ -206,6 +278,9 @@ html.dark[data-palette="peach"] {
   --color-warning-bg: var(--tone-warning-bg);
   --color-warning-border: var(--tone-warning-border);
   --color-warning-text: var(--tone-warning-text);
+  --shadow-elevate: var(--elevate);
+  --shadow-elevate-hover: var(--elevate-hover);
+  --shadow-bar: var(--elevate-bar);
 }
 
 @layer base {

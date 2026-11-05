@@ -93,7 +93,7 @@ export function ProfileDrafts({ profileSlug }: ProfileDraftsProps) {
         </p>
       ) : (
         <m.div
-          className="mt-2"
+          className="mt-2 space-y-4"
           initial="initial"
           animate="animate"
           variants={listStagger}

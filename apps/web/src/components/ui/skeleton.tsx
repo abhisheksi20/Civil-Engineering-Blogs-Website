@@ -5,7 +5,7 @@ type SkeletonProps = React.HTMLAttributes<HTMLDivElement>;
 export function Skeleton({ className, ...props }: SkeletonProps) {
   return (
     <div
-      className={cn("animate-pulse rounded-md bg-chip/80", className)}
+      className={cn("animate-pulse rounded-xl bg-chip/80", className)}
       aria-hidden
       {...props}
     />

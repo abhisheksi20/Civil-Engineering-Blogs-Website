@@ -125,8 +125,8 @@ export function WhatsNewPopover() {
           role="dialog"
           aria-label="Recent product updates"
           className={cn(
-            "absolute right-0 z-50 mt-2 w-[min(100vw-2rem,22rem)] rounded-lg border border-line",
-            "bg-surface shadow-lg",
+            "absolute right-0 z-50 mt-2 w-[min(100vw-2rem,22rem)] rounded-2xl border border-line",
+            "bg-surface shadow-elevate",
           )}
         >
           <div className="border-b border-line px-4 py-3">
@@ -150,7 +150,7 @@ export function WhatsNewPopover() {
                   <li
                     key={item.id}
                     className={cn(
-                      "rounded-md px-3 py-2.5",
+                      "rounded-xl px-3 py-2.5",
                       item.unread ? "bg-hover" : "bg-transparent",
                     )}
                   >

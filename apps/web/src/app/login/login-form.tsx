@@ -65,7 +65,7 @@ export function LoginForm() {
   }
 
   return (
-    <div className="mx-auto max-w-md rounded-xl border border-line bg-surface p-6">
+    <div className="mx-auto max-w-md rounded-2xl border border-line bg-surface p-6 shadow-elevate">
       <h1 className="font-serif text-3xl">Sign in</h1>
       <p className="mt-2 text-sm text-ink-muted">
         New here?{" "}
@@ -89,7 +89,7 @@ export function LoginForm() {
             autoComplete="username"
             spellCheck={false}
             placeholder="yourname"
-            className="mt-1 h-10 w-full rounded-md border border-line bg-bg px-3 text-ink placeholder:text-ink-muted"
+            className="mt-1 h-10 w-full rounded-xl border border-line bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-bg px-3 text-ink placeholder:text-ink-muted"
           />
         </label>
         <PasswordInput
