@@ -2,82 +2,42 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
 import { AlertBanner } from "@/components/ui/alert-banner";
 import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
 import {
   AUTH_DISPLAY_NAME_MAX_LENGTH,
   AUTH_DISPLAY_NAME_MIN_LENGTH,
-  AUTH_EMAIL_CODE_LENGTH,
-  AUTH_EMAIL_MAX_LENGTH,
   AUTH_PASSWORD_MAX_LENGTH,
   AUTH_PASSWORD_MIN_LENGTH,
-  emailVerificationRequestSchema,
+  AUTH_USERNAME_MAX_LENGTH,
+  AUTH_USERNAME_MIN_LENGTH,
   firstZodErrorMessage,
-  registerDetailsSchema,
   registerSchema,
 } from "@civblogs/shared";
 import { syncAuthFromSession } from "@/lib/auth-client";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useAuthStore, type AuthUser } from "@/stores/auth-store";
 
-const fieldClass = "mt-1 h-10 w-full rounded-md border border-line bg-bg px-3 text-ink";
+const fieldClass =
+  "mt-1 h-10 w-full rounded-md border border-line bg-bg px-3 text-ink placeholder:text-ink-muted";
 
 export default function RegisterPage() {
   const router = useRouter();
   const setUser = useAuthStore((s) => s.setUser);
   const setLoaded = useAuthStore((s) => s.setLoaded);
-  const [step, setStep] = useState<"details" | "code">("details");
-  const [displayName, setDisplayName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [resendAt, setResendAt] = useState<number | null>(null);
-  const [now, setNow] = useState(() => Date.now());
 
-  useEffect(() => {
-    if (!resendAt || resendAt <= Date.now()) return;
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, [resendAt]);
-
-  const resendWaitSec =
-    resendAt && resendAt > now ? Math.ceil((resendAt - now) / 1000) : 0;
-
-  async function sendCode() {
-    const details = registerDetailsSchema.safeParse({ displayName, email, password });
-    if (!details.success) {
-      setError(firstZodErrorMessage(details.error));
-      return;
-    }
-    const emailOnly = emailVerificationRequestSchema.safeParse({ email: details.data.email });
-    if (!emailOnly.success) {
-      setError(firstZodErrorMessage(emailOnly.error));
-      return;
-    }
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await apiFetch<{ resendAvailableAt: string }>("/api/auth/email-verifications", {
-        method: "POST",
-        body: JSON.stringify(emailOnly.data),
-      });
-      setEmail(details.data.email);
-      setDisplayName(details.data.displayName);
-      setResendAt(new Date(data.resendAvailableAt).getTime());
-      setStep("code");
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not send the verification code");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function createAccount() {
-    const parsed = registerSchema.safeParse({ displayName, email, password, code });
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const parsed = registerSchema.safeParse({
+      displayName: form.get("displayName"),
+      username: form.get("username"),
+      password: form.get("password"),
+    });
     if (!parsed.success) {
       setError(firstZodErrorMessage(parsed.error));
       return;
@@ -109,15 +69,6 @@ export default function RegisterPage() {
     }
   }
 
-  function onSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (step === "details") {
-      void sendCode();
-      return;
-    }
-    void createAccount();
-  }
-
   return (
     <div className="mx-auto max-w-md rounded-xl border border-line bg-surface p-6">
       <h1 className="font-serif text-3xl">Join CivBlogs</h1>
@@ -127,108 +78,60 @@ export default function RegisterPage() {
           Sign in
         </Link>
       </p>
-      <p className="mt-2 text-sm text-ink-muted">
-        Creating an account stores your email so we can send a verification code. Read the{" "}
+      <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+        Choose a user name and a password. An email is not required. If you forget the
+        password before an email is added, the account cannot be recovered. Read the{" "}
         <Link href="/privacy" className="text-ink underline">
           privacy notice
         </Link>
         .
       </p>
-      <form className="mt-6 space-y-4" onSubmit={onSubmit}>
-        {step === "details" ? (
-          <>
-            <label className="block text-sm">
-              Display name
-              <input
-                name="displayName"
-                required
-                minLength={AUTH_DISPLAY_NAME_MIN_LENGTH}
-                maxLength={AUTH_DISPLAY_NAME_MAX_LENGTH}
-                value={displayName}
-                onChange={(event) => setDisplayName(event.target.value)}
-                className={fieldClass}
-              />
-            </label>
-            <label className="block text-sm">
-              Email
-              <input
-                name="email"
-                type="email"
-                required
-                maxLength={AUTH_EMAIL_MAX_LENGTH}
-                autoComplete="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                className={fieldClass}
-              />
-            </label>
-            <PasswordInput
-              label="Password"
-              name="password"
-              required
-              minLength={AUTH_PASSWORD_MIN_LENGTH}
-              maxLength={AUTH_PASSWORD_MAX_LENGTH}
-              autoComplete="new-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-          </>
-        ) : (
-          <>
-            <p className="text-sm text-ink-muted">
-              Enter the {AUTH_EMAIL_CODE_LENGTH}-digit code sent to{" "}
-              <span className="font-medium text-ink">{email}</span>. It expires in 10
-              minutes.
-            </p>
-            <label className="block text-sm">
-              Verification code
-              <input
-                name="code"
-                required
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                minLength={AUTH_EMAIL_CODE_LENGTH}
-                maxLength={AUTH_EMAIL_CODE_LENGTH}
-                pattern={`\\d{${AUTH_EMAIL_CODE_LENGTH}}`}
-                value={code}
-                onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, AUTH_EMAIL_CODE_LENGTH))}
-                className={fieldClass}
-              />
-            </label>
-          </>
-        )}
+      <form className="mt-6 space-y-4" onSubmit={(event) => void onSubmit(event)}>
+        <label className="block text-sm">
+          Display name
+          <input
+            name="displayName"
+            required
+            minLength={AUTH_DISPLAY_NAME_MIN_LENGTH}
+            maxLength={AUTH_DISPLAY_NAME_MAX_LENGTH}
+            autoComplete="name"
+            placeholder="Your name"
+            className={fieldClass}
+          />
+          <span className="mt-1 block text-xs text-ink-muted">
+            Shown on stories. More than one person can use the same display name.
+          </span>
+        </label>
+        <label className="block text-sm">
+          User name
+          <input
+            name="username"
+            required
+            minLength={AUTH_USERNAME_MIN_LENGTH}
+            maxLength={AUTH_USERNAME_MAX_LENGTH}
+            autoComplete="username"
+            spellCheck={false}
+            placeholder="yourname"
+            className={fieldClass}
+          />
+          <span className="mt-1 block text-xs text-ink-muted">
+            Letters, numbers, and single hyphens. This is how you sign in.
+          </span>
+        </label>
+        <PasswordInput
+          label="Password"
+          name="password"
+          required
+          minLength={AUTH_PASSWORD_MIN_LENGTH}
+          maxLength={AUTH_PASSWORD_MAX_LENGTH}
+          autoComplete="new-password"
+          placeholder="At least 8 characters"
+          className="placeholder:text-ink-muted"
+        />
         {error ? <AlertBanner message={error} variant="error" /> : null}
-        {step === "details" ? (
-          <Button type="submit" loading={loading} className="w-full hover:text-primary-foreground">
-            Send verification code
-          </Button>
-        ) : (
-          <>
-            <Button type="submit" loading={loading} className="w-full hover:text-primary-foreground">
-              Create account
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={loading || resendWaitSec > 0}
-              onClick={() => void sendCode()}
-              className="w-full"
-            >
-              {resendWaitSec > 0 ? `Resend code in ${resendWaitSec}s` : "Resend code"}
-            </Button>
-            <button
-              type="button"
-              className="w-full text-sm text-ink underline"
-              onClick={() => {
-                setStep("details");
-                setCode("");
-                setError(null);
-              }}
-            >
-              Use a different email
-            </button>
-          </>
-        )}
+        <Button type="submit" loading={loading} className="w-full hover:text-primary-foreground">
+          Create account
+        </Button>
       </form>
     </div>
   );

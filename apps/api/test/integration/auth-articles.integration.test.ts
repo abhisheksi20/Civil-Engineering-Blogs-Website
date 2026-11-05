@@ -9,7 +9,7 @@ const runIntegration =
 describe.skipIf(!runIntegration)("API integration — auth & articles", () => {
   let app: FastifyInstance;
   const unique = Date.now();
-  const email = `vitest-${unique}@example.com`;
+  const username = `vitest${unique}`;
   const password = "testpass123";
   let sessionToken: string;
   let articleId: string;
@@ -39,73 +39,48 @@ describe.skipIf(!runIntegration)("API integration — auth & articles", () => {
     return (preview.json() as { code: string }).code;
   }
 
-  it("POST /api/auth/register rejects a missing code", async () => {
+  it("POST /api/auth/register creates an account without an email", async () => {
     const res = await app.inject({
       method: "POST",
       url: "/api/auth/register",
       payload: {
-        email,
+        username,
         password,
         displayName: `Vitest User ${unique}`,
-      },
-    });
-    expect(res.statusCode).toBe(400);
-  });
-
-  it("POST /api/auth/register rejects a wrong code", async () => {
-    const target = `wrong-${unique}@example.com`;
-    const code = await issueCode(target);
-    const wrong = code === "000000" ? "111111" : "000000";
-    const res = await app.inject({
-      method: "POST",
-      url: "/api/auth/register",
-      payload: {
-        email: target,
-        password,
-        displayName: `Wrong Code ${unique}`,
-        code: wrong,
-      },
-    });
-    expect(res.statusCode).toBe(400);
-    expect((res.json() as { error: { code: string } }).error.code).toBe("INVALID_CODE");
-  });
-
-  it("POST /api/auth/register returns sessionToken after the email code", async () => {
-    const code = await issueCode(email);
-    const res = await app.inject({
-      method: "POST",
-      url: "/api/auth/register",
-      payload: {
-        email,
-        password,
-        displayName: `Vitest User ${unique}`,
-        code,
       },
     });
     expect(res.statusCode).toBe(201);
-    const body = res.json() as { user: { id: string }; sessionToken: string };
+    const body = res.json() as {
+      user: { id: string; username: string; email: string | null };
+      sessionToken: string;
+    };
     expect(body.sessionToken).toBeTruthy();
-    expect(body.user.id).toBeTruthy();
+    expect(body.user.username).toBe(username);
+    expect(body.user.email).toBeNull();
     sessionToken = body.sessionToken;
+  });
 
-    const reused = await app.inject({
+  it("POST /api/auth/register rejects a taken login name", async () => {
+    const res = await app.inject({
       method: "POST",
       url: "/api/auth/register",
       payload: {
-        email: `other-${unique}@example.com`,
+        username: username.toUpperCase(),
         password,
         displayName: `Other ${unique}`,
-        code,
       },
     });
-    expect(reused.statusCode).toBe(400);
+    expect(res.statusCode).toBe(409);
+    expect((res.json() as { error: { code: string } }).error.code).toBe("USERNAME_TAKEN");
+  });
 
-    const taken = await app.inject({
+  it("POST /api/auth/login accepts the login name", async () => {
+    const res = await app.inject({
       method: "POST",
-      url: "/api/auth/email-verifications",
-      payload: { email },
+      url: "/api/auth/login",
+      payload: { username, password },
     });
-    expect(taken.statusCode).toBe(409);
+    expect(res.statusCode).toBe(200);
   });
 
   it("POST /api/auth/email-verifications enforces the resend cooldown", async () => {
@@ -133,8 +108,9 @@ describe.skipIf(!runIntegration)("API integration — auth & articles", () => {
       headers: { authorization: `Bearer ${sessionToken}` },
     });
     expect(authorized.statusCode).toBe(200);
-    const me = authorized.json() as { user: { email: string } };
-    expect(me.user.email).toBe(email);
+    const me = authorized.json() as { user: { username: string; email: string | null } };
+    expect(me.user.username).toBe(username);
+    expect(me.user.email).toBeNull();
   });
 
   it("POST /api/articles returns 401 without auth", async () => {

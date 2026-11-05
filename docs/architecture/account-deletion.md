@@ -6,7 +6,7 @@ A signed-in person can delete their own account from their profile.
 
 ## Request
 
-`DELETE /api/auth/account` with `{ "email": "..." }`. The schema is `deleteAccountSchema`. The email is trimmed and must match the account. A wrong email returns 400. No session returns 401.
+`DELETE /api/auth/account` with `{ "username": "..." }`. The schema is `deleteAccountSchema`. The login name is trimmed, lowercased, and must match the account. A wrong name returns 400. No session returns 401.
 
 The browser proxy clears `civblogs_session` when the delete succeeds.
 
@@ -18,11 +18,11 @@ Before the delete, the API lowers `comment_count` and `like_count` on stories th
 
 ## Profile
 
-The owner’s profile shows “Delete account”. The form asks for the account email and parses it with `deleteAccountSchema` before it sends the request. After success the app signs out and returns home.
+The owner’s profile shows “Delete account”. The form asks for the login name and parses it with `deleteAccountSchema` before it sends the request. After success the app signs out and returns home.
 
 ## Implementation status
 
-- [x] Confirm-by-email schema
+- [x] Confirm-by-login-name schema
 - [x] Delete route and session cookie clear
 - [x] Counter updates for stories that remain
 - [x] Profile control

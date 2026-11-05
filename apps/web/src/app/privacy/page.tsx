@@ -12,28 +12,29 @@ export default function PrivacyPage() {
   return (
     <article className="max-w-2xl text-ink">
       <h1 className="font-serif text-4xl text-ink">Privacy</h1>
-      <p className="mt-3 text-sm text-ink-muted">Last updated 20 October 2026</p>
+      <p className="mt-3 text-sm text-ink-muted">Last updated 5 November 2026</p>
       <p className="mt-6 leading-relaxed">
         CivBlogs is a place to write and read civil engineering articles. This page explains
-        what information the site handles, why, and how to reach us. An email address is
-        personal information. We keep it with the account and do not show it on your public
-        profile.
+        what information the site handles, why, and how to reach us. Joining asks for a login
+        name and a password. An email address is optional. If one is on the account, we keep
+        it private and do not show it on your public profile.
       </p>
 
       <h2 className="mt-10 font-serif text-2xl text-ink">What we collect</h2>
       <ul className="mt-4 list-disc space-y-2 pl-5 leading-relaxed">
         <li>
-          <span className="font-medium text-ink">Account.</span> Email address,
-          display name, and a hash of your password. We never store the password itself.
+          <span className="font-medium text-ink">Account.</span> Login name, display
+          name, and a hash of your password. We never store the password itself. An email
+          address is optional and is not asked for when you join.
         </li>
         <li>
           <span className="font-medium text-ink">Profile.</span> Optional headline,
           bio, avatar, and links to LinkedIn, Facebook, X, Instagram, or YouTube.
         </li>
         <li>
-          <span className="font-medium text-ink">Verification code.</span> A 6-digit
-          code sent to your inbox when you register. We store only a hash of that code, and
-          only for about 10 minutes.
+          <span className="font-medium text-ink">Verification code.</span> Not used
+          when you join. If we later ask you to confirm an email, we send a 6-digit code. We
+          store only a hash of that code, and only for about 10 minutes.
         </li>
         <li>
           <span className="font-medium text-ink">What you write.</span> Drafts,
@@ -50,22 +51,22 @@ export default function PrivacyPage() {
         </li>
         <li>
           <span className="font-medium text-ink">Feedback.</span> A bug or suggestion
-          you send is emailed to {CONTACT_EMAIL} with your account email so we can reply.
-          That message is not stored in the site database.
+          you send is emailed to {CONTACT_EMAIL}. If the account has an email, that
+          address is included so we can reply. That message is not stored in the site database.
         </li>
       </ul>
 
       <h2 className="mt-10 font-serif text-2xl text-ink">Why we use it</h2>
       <p className="mt-4 leading-relaxed">
-        You give us your email and password because you asked to create an account. We send
-        the verification code to finish that request and to confirm the address can receive
-        mail. After that, we use the account to sign you in, show your writing, and keep
-        drafts, bookmarks, and reading history available to you.
+        You give us a login name and a password because you asked to create an account. We
+        use that account to sign you in, show your writing, and keep drafts, bookmarks, and
+        reading history available to you. An email is not required. Without an email, a
+        forgotten password cannot be recovered.
       </p>
       <p className="mt-4 leading-relaxed">
-        We use the email for account messages such as the verification code. We do not sell
-        personal information, and we do not send newsletters or other marketing to that
-        address.
+        If an email is on the account, we use it for account messages such as a verification
+        code. We do not sell personal information, and we do not send newsletters or other
+        marketing to that address.
       </p>
 
       <h2 className="mt-10 font-serif text-2xl text-ink">What other people can see</h2>
@@ -75,8 +76,9 @@ export default function PrivacyPage() {
         articles are visible with that profile.
       </p>
       <p className="mt-4 leading-relaxed">
-        Your email, password hash, drafts, bookmarks, and reading history stay with your
-        account. Other readers do not see them.
+        Your login name is the address of your public profile. Any email, the password hash,
+        drafts, bookmarks, and reading history stay with your account. Other readers do not
+        see them.
       </p>
 
       <h2 className="mt-10 font-serif text-2xl text-ink">Cookies</h2>
@@ -133,11 +135,12 @@ export default function PrivacyPage() {
       <p className="mt-4 leading-relaxed">
         You can ask for a copy of the account information we hold, ask us to correct it, or
         ask us to delete the account. You can also delete it yourself from your profile.
-        Deletion removes the email, profile, sessions, stories, and comments. Email{" "}
+        Deletion removes the login name, any email, profile, sessions, stories, and comments.
+        If you cannot sign in, email{" "}
         <a href={`mailto:${CONTACT_EMAIL}`} className="text-ink underline">
           {CONTACT_EMAIL}
-        </a>{" "}
-        from the address on the account if you cannot sign in.
+        </a>
+        . Without an email on the account, we may not be able to confirm that request.
       </p>
       <p className="mt-4 leading-relaxed">
         You can stop using the site and sign out at any time. Signing out clears the session

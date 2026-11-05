@@ -6,6 +6,7 @@ import { requireAdmin, requireAuth, type AuthUser } from "./auth.plugin.js";
 const mockUser: AuthUser = {
   id: "u1",
   email: "a@b.com",
+  username: "user",
   displayName: "User",
   slug: "user",
   bio: "",

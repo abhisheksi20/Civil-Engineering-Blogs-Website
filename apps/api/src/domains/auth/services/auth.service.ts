@@ -5,63 +5,27 @@ import { AppError } from "../../../shared/errors/app-error.js";
 import { env } from "../../../config/env.js";
 import { Prisma, type User } from "../../../infrastructure/postgres/db-types.js";
 import { prisma } from "../../../infrastructure/postgres/prisma.js";
-import {
-  assertEmailVerificationCode,
-  emailCodeHash,
-} from "./email-verification.service.js";
 
-function slugify(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "")
-    .slice(0, 48);
-}
-
-async function uniqueSlug(displayName: string): Promise<string> {
-  const base = slugify(displayName) || "user";
-  let candidate = base;
-  let i = 0;
-  while (await prisma.user.findUnique({ where: { slug: candidate } })) {
-    i += 1;
-    candidate = `${base}-${i}`;
-  }
-  return candidate;
-}
+const INVALID_LOGIN = "That user name or password is not right.";
 
 export async function registerUser(input: RegisterInput) {
-  const email = input.email.toLowerCase();
-  const existing = await prisma.user.findUnique({ where: { email } });
+  const username = input.username;
+  const existing = await prisma.user.findUnique({ where: { username } });
   if (existing) {
-    throw new AppError(409, "Email already registered", "EMAIL_TAKEN");
+    throw new AppError(409, "That user name is already taken.", "USERNAME_TAKEN");
   }
 
-  await assertEmailVerificationCode(email, input.code);
-
   const passwordHash = await bcrypt.hash(input.password, 12);
-  const slug = await uniqueSlug(input.displayName);
-  const codeHash = emailCodeHash(email, input.code);
 
   try {
-    const user = await prisma.$transaction(async (tx) => {
-      const consumed = await tx.emailVerificationChallenge.deleteMany({
-        where: {
-          email,
-          codeHash,
-          expiresAt: { gt: new Date() },
-        },
-      });
-      if (consumed.count !== 1) {
-        throw new AppError(400, "That code is incorrect or has expired.", "INVALID_CODE");
-      }
-      return tx.user.create({
-        data: {
-          email,
-          passwordHash,
-          displayName: input.displayName,
-          slug,
-        },
-      });
+    const user = await prisma.user.create({
+      data: {
+        username,
+        email: null,
+        passwordHash,
+        displayName: input.displayName,
+        slug: username,
+      },
     });
     return sanitizeUser(user);
   } catch (error) {
@@ -69,7 +33,7 @@ export async function registerUser(input: RegisterInput) {
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2002"
     ) {
-      throw new AppError(409, "Email already registered", "EMAIL_TAKEN");
+      throw new AppError(409, "That user name is already taken.", "USERNAME_TAKEN");
     }
     throw error;
   }
@@ -77,10 +41,10 @@ export async function registerUser(input: RegisterInput) {
 
 export async function authenticateUser(input: LoginInput) {
   const user = await prisma.user.findUnique({
-    where: { email: input.email.toLowerCase() },
+    where: { username: input.username.trim().toLowerCase() },
   });
   if (!user) {
-    throw new AppError(401, "Invalid email or password", "INVALID_CREDENTIALS");
+    throw new AppError(401, INVALID_LOGIN, "INVALID_CREDENTIALS");
   }
   if (user.isSuspended) {
     throw new AppError(403, "Account is suspended", "ACCOUNT_SUSPENDED");
@@ -88,7 +52,7 @@ export async function authenticateUser(input: LoginInput) {
 
   const ok = await bcrypt.compare(input.password, user.passwordHash);
   if (!ok) {
-    throw new AppError(401, "Invalid email or password", "INVALID_CREDENTIALS");
+    throw new AppError(401, INVALID_LOGIN, "INVALID_CREDENTIALS");
   }
 
   return sanitizeUser(user);
@@ -119,11 +83,11 @@ export async function getUserBySessionId(sessionId: string) {
   return sanitizeUser(user);
 }
 
-export async function deleteAccount(userId: string, email: string) {
+export async function deleteAccount(userId: string, username: string) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) throw new AppError(404, "Account not found", "NOT_FOUND");
-  if (user.email.toLowerCase() !== email.trim().toLowerCase()) {
-    throw new AppError(400, "That email does not match this account.", "EMAIL_MISMATCH");
+  if (user.username !== username.trim().toLowerCase()) {
+    throw new AppError(400, "That login name does not match this account.", "USERNAME_MISMATCH");
   }
 
   await prisma.$transaction(async (tx) => {
@@ -176,7 +140,9 @@ export async function deleteAccount(userId: string, email: string) {
       WHERE a.id = like_counts.article_id
         AND a.author_id <> ${userId}
     `;
-    await tx.emailVerificationChallenge.deleteMany({ where: { email: user.email } });
+    if (user.email) {
+      await tx.emailVerificationChallenge.deleteMany({ where: { email: user.email } });
+    }
     await tx.user.delete({ where: { id: userId } });
   });
 }
@@ -185,6 +151,7 @@ export function sanitizeUser(user: User) {
   return {
     id: user.id,
     email: user.email,
+    username: user.username,
     displayName: user.displayName,
     slug: user.slug,
     bio: user.bio,

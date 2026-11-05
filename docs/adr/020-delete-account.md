@@ -13,7 +13,7 @@ The privacy notice told people to email `civilblogs.mail@gmail.com` to delete an
 | Topic | Choice |
 |--------|--------|
 | Route | `DELETE /api/auth/account` |
-| Confirm | The body email must match the signed-in account |
+| Confirm | The body login name must match the signed-in account ([ADR 031](031-username-signup.md)) |
 | Effect | The user row is deleted. Sessions, stories, comments, likes, and follows go with it |
 | Counts | Comment, reply, and like counts on other people’s stories are reduced first |
 | Browser | The session cookie is cleared, the same way sign-out clears it |

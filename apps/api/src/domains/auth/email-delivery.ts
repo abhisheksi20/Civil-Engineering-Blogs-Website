@@ -82,7 +82,7 @@ function oneLine(value: string, max: number): string {
 
 export async function sendFeedbackEmail(input: {
   to: string;
-  replyTo: string;
+  replyTo: string | null;
   replyName: string;
   kindLabel: string;
   pageLabel: string;
@@ -90,10 +90,13 @@ export async function sendFeedbackEmail(input: {
 }): Promise<void> {
   const replyName = oneLine(input.replyName, 80) || "CivBlogs reader";
   const subject = `CivBlogs note from ${replyName}`;
+  const fromLine = input.replyTo
+    ? `From: ${replyName} <${input.replyTo}>`
+    : `From: ${replyName} (no email on the account)`;
   const text = [
     `About: ${input.kindLabel}`,
     `Where: ${input.pageLabel}`,
-    `From: ${replyName} <${input.replyTo}>`,
+    fromLine,
     "",
     input.message,
   ]
@@ -109,7 +112,7 @@ export async function sendFeedbackEmail(input: {
 
   await postBrevo({
     to: [{ email: input.to }],
-    replyTo: { email: input.replyTo, name: replyName },
+    ...(input.replyTo ? { replyTo: { email: input.replyTo, name: replyName } } : {}),
     subject,
     textContent: text,
   });

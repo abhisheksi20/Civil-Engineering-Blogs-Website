@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  AUTH_EMAIL_CODE_LENGTH,
   AUTH_EMAIL_MAX_LENGTH,
   AUTH_PASSWORD_MAX_LENGTH,
+  AUTH_USERNAME_MAX_LENGTH,
 } from "./auth-limits.js";
 import { FEEDBACK_MESSAGE_MAX_LENGTH } from "./feedback.js";
 import {
@@ -20,55 +20,47 @@ import {
 } from "./schemas.js";
 
 describe("registerSchema", () => {
-  it("accepts valid registration", () => {
+  it("accepts a login name and stores it in lowercase", () => {
     const result = registerSchema.safeParse({
-      email: "user@example.com",
+      username: "Raj-Sharma",
       password: "password1",
-      displayName: "Test User",
-      code: "123456",
+      displayName: "Raj Sharma",
     });
     expect(result.success).toBe(true);
+    if (result.success) expect(result.data.username).toBe("raj-sharma");
   });
 
-  it("rejects short password", () => {
+  it("rejects a short password", () => {
     const result = registerSchema.safeParse({
-      email: "user@example.com",
+      username: "raj-sharma",
       password: "short",
-      displayName: "Test User",
-      code: "123456",
+      displayName: "Raj Sharma",
     });
     expect(result.success).toBe(false);
   });
 
-  it("rejects email over max length", () => {
+  it("rejects a login name past the length limit", () => {
     const result = registerSchema.safeParse({
-      email: `${"a".repeat(AUTH_EMAIL_MAX_LENGTH)}@b.co`,
+      username: "a".repeat(AUTH_USERNAME_MAX_LENGTH + 1),
       password: "password1",
-      displayName: "Test User",
-      code: "123456",
+      displayName: "Raj Sharma",
     });
     expect(result.success).toBe(false);
   });
 
-  it("rejects password over max length", () => {
+  it("rejects a password past the length limit", () => {
     const result = registerSchema.safeParse({
-      email: "user@example.com",
+      username: "raj-sharma",
       password: "x".repeat(AUTH_PASSWORD_MAX_LENGTH + 1),
-      displayName: "Test User",
-      code: "123456",
+      displayName: "Raj Sharma",
     });
     expect(result.success).toBe(false);
   });
 
-  it("rejects a code that is not 6 digits", () => {
-    const result = registerSchema.safeParse({
-      email: "user@example.com",
-      password: "password1",
-      displayName: "Test User",
-      code: "12345",
-    });
-    expect(result.success).toBe(false);
-    expect(AUTH_EMAIL_CODE_LENGTH).toBe(6);
+  it("rejects spaces, a double hyphen, and reserved names", () => {
+    expect(registerSchema.safeParse({ username: "raj sharma", password: "password1", displayName: "Raj" }).success).toBe(false);
+    expect(registerSchema.safeParse({ username: "raj--sharma", password: "password1", displayName: "Raj" }).success).toBe(false);
+    expect(registerSchema.safeParse({ username: "admin", password: "password1", displayName: "Raj" }).success).toBe(false);
   });
 });
 
@@ -82,33 +74,33 @@ describe("emailVerificationRequestSchema", () => {
 });
 
 describe("loginSchema", () => {
-  it("accepts email and password", () => {
-    const result = loginSchema.safeParse({
-      email: "user@example.com",
-      password: "x",
-    });
-    expect(result.success).toBe(true);
+  it("accepts a user name and rejects an email address", () => {
+    const byName = loginSchema.safeParse({ username: "Raj", password: "x" });
+    const byEmail = loginSchema.safeParse({ username: "User@Example.com", password: "x" });
+    expect(byName.success).toBe(true);
+    expect(byEmail.success).toBe(false);
+    if (byName.success) expect(byName.data.username).toBe("raj");
   });
 
-  it("rejects invalid email", () => {
+  it("rejects an empty login name", () => {
     const result = loginSchema.safeParse({
-      email: "not-an-email",
+      username: "   ",
       password: "password1",
     });
     expect(result.success).toBe(false);
   });
 
-  it("rejects password over max length", () => {
+  it("rejects a password past the length limit", () => {
     const result = loginSchema.safeParse({
-      email: "user@example.com",
+      username: "raj",
       password: "p".repeat(AUTH_PASSWORD_MAX_LENGTH + 1),
     });
     expect(result.success).toBe(false);
   });
 
-  it("rejects empty password", () => {
+  it("rejects an empty password", () => {
     const result = loginSchema.safeParse({
-      email: "user@example.com",
+      username: "raj",
       password: "",
     });
     expect(result.success).toBe(false);
@@ -180,19 +172,20 @@ describe("createArticleSchema", () => {
 });
 
 describe("deleteAccountSchema", () => {
-  it("accepts an email", () => {
-    const result = deleteAccountSchema.safeParse({ email: "writer@example.com" });
+  it("accepts a login name and stores it in lowercase", () => {
+    const result = deleteAccountSchema.safeParse({ username: "Raj-Sharma" });
     expect(result.success).toBe(true);
+    if (result.success) expect(result.data.username).toBe("raj-sharma");
   });
 
-  it("rejects an empty email", () => {
-    const result = deleteAccountSchema.safeParse({ email: "   " });
+  it("rejects an empty login name", () => {
+    const result = deleteAccountSchema.safeParse({ username: "   " });
     expect(result.success).toBe(false);
   });
 
-  it("rejects an email past the length limit", () => {
+  it("rejects a login name past the stored length limit", () => {
     const result = deleteAccountSchema.safeParse({
-      email: `${"a".repeat(250)}@example.com`,
+      username: "a".repeat(49),
     });
     expect(result.success).toBe(false);
   });

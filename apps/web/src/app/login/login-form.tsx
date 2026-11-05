@@ -7,8 +7,8 @@ import { AlertBanner } from "@/components/ui/alert-banner";
 import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
 import {
-  AUTH_EMAIL_MAX_LENGTH,
   AUTH_PASSWORD_MAX_LENGTH,
+  AUTH_USERNAME_STORED_MAX_LENGTH,
   firstZodErrorMessage,
   loginSchema,
 } from "@civblogs/shared";
@@ -30,7 +30,7 @@ export function LoginForm() {
     setError(null);
     const form = new FormData(e.currentTarget);
     const parsed = loginSchema.safeParse({
-      email: form.get("email"),
+      username: form.get("username"),
       password: form.get("password"),
     });
     if (!parsed.success) {
@@ -80,14 +80,16 @@ export function LoginForm() {
       </p>
       <form className="mt-6 space-y-4" onSubmit={onSubmit}>
         <label className="block text-sm">
-          Email
+          User name
           <input
-            name="email"
-            type="email"
+            name="username"
+            type="text"
             required
-            maxLength={AUTH_EMAIL_MAX_LENGTH}
-            autoComplete="email"
-            className="mt-1 h-10 w-full rounded-md border border-line bg-bg px-3 text-ink"
+            maxLength={AUTH_USERNAME_STORED_MAX_LENGTH}
+            autoComplete="username"
+            spellCheck={false}
+            placeholder="yourname"
+            className="mt-1 h-10 w-full rounded-md border border-line bg-bg px-3 text-ink placeholder:text-ink-muted"
           />
         </label>
         <PasswordInput
@@ -96,6 +98,8 @@ export function LoginForm() {
           required
           maxLength={AUTH_PASSWORD_MAX_LENGTH}
           autoComplete="current-password"
+          placeholder="Your password"
+          className="placeholder:text-ink-muted"
         />
         {error ? <AlertBanner message={error} variant="error" /> : null}
         <Button type="submit" loading={loading} className="w-full">

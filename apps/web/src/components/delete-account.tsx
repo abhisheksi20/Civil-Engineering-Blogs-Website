@@ -1,6 +1,10 @@
 "use client";
 
-import { deleteAccountSchema, firstZodErrorMessage, AUTH_EMAIL_MAX_LENGTH } from "@civblogs/shared";
+import {
+  AUTH_USERNAME_STORED_MAX_LENGTH,
+  deleteAccountSchema,
+  firstZodErrorMessage,
+} from "@civblogs/shared";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { AlertBanner } from "@/components/ui/alert-banner";
@@ -13,7 +17,7 @@ export function DeleteAccount({ profileSlug }: { profileSlug: string }) {
   const loaded = useAuthStore((s) => s.loaded);
   const setUser = useAuthStore((s) => s.setUser);
   const router = useRouter();
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -21,7 +25,7 @@ export function DeleteAccount({ profileSlug }: { profileSlug: string }) {
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    const parsed = deleteAccountSchema.safeParse({ email });
+    const parsed = deleteAccountSchema.safeParse({ username });
     if (!parsed.success) {
       setError(firstZodErrorMessage(parsed.error));
       return;
@@ -46,18 +50,19 @@ export function DeleteAccount({ profileSlug }: { profileSlug: string }) {
     <section className="mt-12 border-t border-line pt-8">
       <h2 className="font-serif text-2xl text-ink">Delete account</h2>
       <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-muted">
-        This removes the profile, sessions, stories, and comments. Type the account email to confirm.
+        This removes the profile, sessions, stories, and comments. Type your login name to confirm.
       </p>
       <form onSubmit={(event) => void onSubmit(event)} className="mt-4 max-w-md space-y-3">
         <label className="block text-sm text-ink-soft">
-          Email
+          Login name
           <input
-            type="email"
-            name="email"
-            autoComplete="email"
-            maxLength={AUTH_EMAIL_MAX_LENGTH}
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            type="text"
+            name="username"
+            autoComplete="username"
+            spellCheck={false}
+            maxLength={AUTH_USERNAME_STORED_MAX_LENGTH}
+            value={username}
+            onChange={(event) => setUsername(event.target.value)}
             className="mt-1 h-10 w-full rounded-md border border-line bg-bg px-3 text-ink"
           />
         </label>

@@ -71,7 +71,7 @@ export async function logoutController(request: FastifyRequest, reply: FastifyRe
 export async function deleteAccountController(request: FastifyRequest, reply: FastifyReply) {
   const user = requireAuth(request, reply);
   const body = parseBody(deleteAccountSchema, request);
-  await deleteAccount(user.id, body.email);
+  await deleteAccount(user.id, body.username);
   return reply.status(204).send();
 }
 

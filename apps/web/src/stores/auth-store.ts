@@ -4,7 +4,8 @@ import { create } from "zustand";
 
 export type AuthUser = {
   id: string;
-  email: string;
+  email: string | null;
+  username: string;
   displayName: string;
   slug: string;
   bio: string;

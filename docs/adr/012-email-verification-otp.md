@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026)
+Accepted (2026). The mail-code routes remain. Joining no longer uses them — see [ADR 031](031-username-signup.md).
 
 ## Context
 

@@ -2,10 +2,12 @@ import { z, type RefinementCtx } from "zod";
 import {
   AUTH_DISPLAY_NAME_MAX_LENGTH,
   AUTH_DISPLAY_NAME_MIN_LENGTH,
-  AUTH_EMAIL_CODE_LENGTH,
   AUTH_EMAIL_MAX_LENGTH,
   AUTH_PASSWORD_MAX_LENGTH,
   AUTH_PASSWORD_MIN_LENGTH,
+  AUTH_USERNAME_MAX_LENGTH,
+  AUTH_USERNAME_MIN_LENGTH,
+  AUTH_USERNAME_STORED_MAX_LENGTH,
 } from "./auth-limits.js";
 import { COMMENT_BODY_MAX_LENGTH } from "./comments.js";
 import { FEEDBACK_MESSAGE_MAX_LENGTH, FEEDBACK_PAGE_VALUES } from "./feedback.js";
@@ -72,21 +74,30 @@ const authDisplayNameSchema = z
     `Display name must be at most ${AUTH_DISPLAY_NAME_MAX_LENGTH} characters`,
   );
 
-const authEmailCodeSchema = z
+const RESERVED_USERNAMES = new Set(["admin", "support", "civblogs"]);
+
+export const usernameSchema = z
   .string()
   .trim()
-  .regex(
-    new RegExp(`^\\d{${AUTH_EMAIL_CODE_LENGTH}}$`),
-    `Enter the ${AUTH_EMAIL_CODE_LENGTH}-digit code from your email`,
-  );
+  .toLowerCase()
+  .min(
+    AUTH_USERNAME_MIN_LENGTH,
+    `User name must be at least ${AUTH_USERNAME_MIN_LENGTH} characters.`,
+  )
+  .max(
+    AUTH_USERNAME_MAX_LENGTH,
+    `User name must be at most ${AUTH_USERNAME_MAX_LENGTH} characters.`,
+  )
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use letters, numbers, and single hyphens.")
+  .refine((value) => !RESERVED_USERNAMES.has(value), "Choose a different user name.");
 
-export const registerDetailsSchema = z.object({
-  email: authEmailSchema,
+export const registerSchema = z.object({
+  username: usernameSchema,
   password: authPasswordRegisterSchema,
   displayName: authDisplayNameSchema,
 });
 
-export type RegisterDetailsInput = z.infer<typeof registerDetailsSchema>;
+export type RegisterInput = z.infer<typeof registerSchema>;
 
 export const emailVerificationRequestSchema = z.object({
   email: authEmailSchema,
@@ -98,14 +109,18 @@ export const emailVerificationPreviewQuerySchema = z.object({
   email: authEmailSchema,
 });
 
-export const registerSchema = registerDetailsSchema.extend({
-  code: authEmailCodeSchema,
-});
-
-export type RegisterInput = z.infer<typeof registerSchema>;
-
+/** User name only. An email address is not a sign-in. */
 export const loginSchema = z.object({
-  email: authEmailSchema,
+  username: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(1, "Enter your user name.")
+    .max(
+      AUTH_USERNAME_STORED_MAX_LENGTH,
+      `User name must be at most ${AUTH_USERNAME_STORED_MAX_LENGTH} characters.`,
+    )
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use letters, numbers, and single hyphens."),
   password: authPasswordLoginSchema,
 });
 
@@ -192,12 +207,15 @@ export const updateArticleSchema = articleWriteSchema
 export type UpdateArticleInput = z.infer<typeof updateArticleSchema>;
 
 export const deleteAccountSchema = z.object({
-  email: z
+  username: z
     .string()
     .trim()
-    .min(1, "Email is required")
-    .max(AUTH_EMAIL_MAX_LENGTH, `Email must be at most ${AUTH_EMAIL_MAX_LENGTH} characters`)
-    .email("Enter a valid email"),
+    .toLowerCase()
+    .min(1, "Type your login name.")
+    .max(
+      AUTH_USERNAME_STORED_MAX_LENGTH,
+      `Login name must be at most ${AUTH_USERNAME_STORED_MAX_LENGTH} characters.`,
+    ),
 });
 
 export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;

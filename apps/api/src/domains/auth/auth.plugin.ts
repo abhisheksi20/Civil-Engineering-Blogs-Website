@@ -6,7 +6,8 @@ import { getUserBySessionId } from "./services/auth.service.js";
 
 export type AuthUser = {
   id: string;
-  email: string;
+  email: string | null;
+  username: string;
   displayName: string;
   slug: string;
   bio: string;

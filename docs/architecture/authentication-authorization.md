@@ -48,7 +48,7 @@ flowchart TB
 
 | Concept | Implementation |
 |--------|----------------|
-| Identity | `users` row (email, bcrypt `passwordHash`, profile, `role`) |
+| Identity | `users` row (login name, optional email, bcrypt `passwordHash`, profile, `role`) |
 | Session | Opaque `sessionId` (`nanoid(48)`) in `sessions` with `expiresAt` |
 | Browser proof | HttpOnly cookie `civblogs_session` (set by BFF, not readable by JS) |
 | API proof | `Cookie: civblogs_session=…` and/or `Authorization: Bearer <sessionId>` |
@@ -60,13 +60,17 @@ The API does not issue JWTs; the session id is the primary key of the `sessions`
 
 ---
 
-## Email verification before registration
+## Join
 
-An account is created only after the address proves it can receive mail. The code lives in `email_verification_challenges` (HMAC-SHA256, 10-minute expiry, 5 attempts, 60-second resend cooldown, 3 sends per 15 minutes per address). The raw code is not stored.
+Accounts are created with a login name, a display name, and a password. Email is optional and is not on the join form. See [Username signup](username-signup.md) and [ADR 031](../adr/031-username-signup.md).
+
+## Email verification
+
+The mail-code routes remain for a later step that can attach an email. The join page does not call them. The code lives in `email_verification_challenges` (HMAC-SHA256, 10-minute expiry, 5 attempts, 60-second resend cooldown, 3 sends per 15 minutes per address). The raw code is not stored.
 
 ```mermaid
 sequenceDiagram
-  participant U as Register page
+  participant U as Later email step
   participant A as API
   participant D as Postgres
   participant B as Brevo
@@ -74,9 +78,6 @@ sequenceDiagram
   U->>A: POST /api/auth/email-verifications
   A->>D: upsert hashed code
   A->>B: send 6-digit code from MAIL_FROM
-  U->>A: POST /api/auth/register with code
-  A->>D: consume code and insert user
-  A-->>U: session cookie
 ```
 
 Brevo is called with `SMTP_KEY` (the `xkeysib-` API key) and `MAIL_FROM` (the verified sender). `EMAIL_OTP_SECRET` is the HMAC key and is required in production. Addresses at `example.com`, `example.org`, and `example.net` skip Brevo so automated tests do not send mail. Outside production, `GET /api/auth/email-verifications/preview?email=` returns the latest code for those tests.
@@ -117,7 +118,7 @@ sequenceDiagram
 | Method | Path | Auth | Browser response |
 |--------|------|------|------------------|
 | POST | `/email-verifications` | None (CSRF on the BFF) | `{ expiresAt, resendAvailableAt }` |
-| POST | `/register` | None | `{ user }` + `Set-Cookie` session. Body includes the email code. |
+| POST | `/register` | None | `{ user }` + `Set-Cookie` session. Body is login name, display name, and password. |
 | POST | `/login` | None | `{ user }` + `Set-Cookie` session |
 | GET | `/email-verifications/preview` | None | **Not registered in production.** Returns `{ code }` for local tests. |
 | POST | `/logout` | Session | `204` + clear session cookie |
@@ -211,7 +212,7 @@ Draft articles: **author** only (404 to others). Published: public.
 - [x] Middleware CSRF + Authorization inject + protected routes
 - [x] CSP + HSTS (prod)
 - [x] `serverApiFetch` for RSC
-- [x] Email code required before `POST /register`
+- [x] Join with a login name; mail-code routes kept and unused by the form
 - [x] Brevo sender using `SMTP_KEY` and `MAIL_FROM`
 - [x] Codes stored as HMAC; resend cooldown and attempt cap
 - [x] Signed-in account deletion from the profile
@@ -222,6 +223,8 @@ Draft articles: **author** only (404 to others). Published: public.
 
 ## Related docs
 
+- [ADR 031 — Join with a login name](../adr/031-username-signup.md)
+- [Username signup](username-signup.md)
 - [ADR 012 — Email verification OTP](../adr/012-email-verification-otp.md)
 - [ADR 020 — Delete account](../adr/020-delete-account.md)
 - [ADR 011 — HttpOnly session cookies](../adr/011-httpOnly-session-cookies.md)
