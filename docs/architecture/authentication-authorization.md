@@ -177,7 +177,7 @@ Draft articles: **author** only (404 to others). Published: public.
 
 ### Web app behavior
 
-- **Middleware** redirects unsigned users from `/write` and `/bookmarks` to `/login?next=…`.
+- **Middleware** redirects unsigned visits to `/write`, `/bookmarks`, and `/feedback` to `/login?next=…`. Those links set `prefetch={false}` so the app does not save that redirect before sign-in and reuse it after. If the sign-in page loads while the session cookie is still valid, it continues to `next`.
 - Nav state: Zustand + `syncAuthFromSession()` → `GET /api/auth/me`.
 - Mutations require valid session **and** CSRF header (except login/register).
 - `401` clears client auth store; BFF clears session cookie when upstream returns `401`.

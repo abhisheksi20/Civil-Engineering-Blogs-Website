@@ -38,6 +38,7 @@ export function SiteHeader() {
         <div className="flex min-w-0 items-center justify-end gap-1 sm:gap-2 lg:gap-4">
           <Link
             href="/write"
+            prefetch={false}
             className={cn(
               "inline-flex size-9 items-center justify-center rounded-full lg:hidden",
               "bg-primary text-primary-foreground shadow-sm hover:bg-primary-hover hover:text-primary-foreground",

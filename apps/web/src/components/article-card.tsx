@@ -167,6 +167,7 @@ export function ArticleCard({
         <div className="mt-4 flex flex-wrap gap-2">
           <Link
             href={editHref}
+            prefetch={false}
             className={cn(
               "inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-sm text-primary-foreground shadow-sm",
               "transition-colors hover:bg-primary-hover hover:text-primary-foreground",

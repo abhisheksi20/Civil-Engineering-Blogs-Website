@@ -40,17 +40,17 @@ export function SiteNavMobilePanel({ onNavigate }: SiteNavMobilePanelProps) {
 
   return (
     <nav className="flex flex-col gap-1" aria-label="Account and actions">
-      <Link href="/write" onClick={onNavigate} className={mobilePanelPrimary}>
+      <Link href="/write" prefetch={false} onClick={onNavigate} className={mobilePanelPrimary}>
         <PenLine className={iconNav} aria-hidden />
         Write
       </Link>
       {user ? (
         <>
-          <Link href="/bookmarks" onClick={onNavigate} className={mobilePanelLink}>
+          <Link href="/bookmarks" prefetch={false} onClick={onNavigate} className={mobilePanelLink}>
             <Bookmark className={iconNav} aria-hidden />
             Saved
           </Link>
-          <Link href="/feedback" onClick={onNavigate} className={mobilePanelLink}>
+          <Link href="/feedback" prefetch={false} onClick={onNavigate} className={mobilePanelLink}>
             <MessageSquare className={iconNav} aria-hidden />
             Tell us
           </Link>
@@ -69,7 +69,7 @@ export function SiteNavMobilePanel({ onNavigate }: SiteNavMobilePanelProps) {
         </>
       ) : (
         <>
-          <Link href="/feedback" onClick={onNavigate} className={mobilePanelLink}>
+          <Link href="/feedback" prefetch={false} onClick={onNavigate} className={mobilePanelLink}>
             <MessageSquare className={iconNav} aria-hidden />
             Tell us
           </Link>
@@ -112,17 +112,17 @@ export function SiteNav() {
       className="hidden min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-2 text-sm lg:flex lg:gap-x-4"
       aria-label="Account and actions"
     >
-      <Link href="/write" className={primaryClass}>
+      <Link href="/write" prefetch={false} className={primaryClass}>
         <PenLine className={iconNav} aria-hidden />
         Write
       </Link>
       {loaded && user ? (
         <>
-          <Link href="/bookmarks" className={linkClass}>
+          <Link href="/bookmarks" prefetch={false} className={linkClass}>
             <Bookmark className={iconNav} aria-hidden />
             Saved
           </Link>
-          <Link href="/feedback" className={linkClass}>
+          <Link href="/feedback" prefetch={false} className={linkClass}>
             <MessageSquare className={iconNav} aria-hidden />
             Tell us
           </Link>
@@ -141,7 +141,7 @@ export function SiteNav() {
         </>
       ) : loaded ? (
         <>
-          <Link href="/feedback" className={linkClass}>
+          <Link href="/feedback" prefetch={false} className={linkClass}>
             <MessageSquare className={iconNav} aria-hidden />
             Tell us
           </Link>

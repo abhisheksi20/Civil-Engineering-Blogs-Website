@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { AlertBanner } from "@/components/ui/alert-banner";
 import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -16,6 +16,11 @@ import { syncAuthFromSession } from "@/lib/auth-client";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useAuthStore, type AuthUser } from "@/stores/auth-store";
 
+function nextPath(value: string | null): string {
+  if (!value || !value.startsWith("/") || value.startsWith("//")) return "/";
+  return value;
+}
+
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -23,6 +28,22 @@ export function LoginForm() {
   const setLoaded = useAuthStore((s) => s.setLoaded);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [sessionChecked, setSessionChecked] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void syncAuthFromSession().then((existing) => {
+      if (cancelled) return;
+      if (existing) {
+        window.location.replace(nextPath(searchParams.get("next")));
+        return;
+      }
+      setSessionChecked(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [searchParams]);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -63,6 +84,8 @@ export function LoginForm() {
       setLoading(false);
     }
   }
+
+  if (!sessionChecked) return null;
 
   return (
     <div className="mx-auto max-w-md rounded-2xl border border-line bg-surface p-6 shadow-elevate">

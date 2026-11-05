@@ -75,6 +75,7 @@ export function ProfileDrafts({ profileSlug }: ProfileDraftsProps) {
         <h2 className="font-serif text-2xl text-ink">Drafts</h2>
         <Link
           href="/write"
+          prefetch={false}
           className="inline-flex items-center gap-1.5 text-sm text-ink-muted transition-colors hover:text-ink hover:underline"
         >
           <PenLine className="size-3.5 shrink-0" aria-hidden />
@@ -87,7 +88,7 @@ export function ProfileDrafts({ profileSlug }: ProfileDraftsProps) {
       {drafts.length === 0 ? (
         <p className="mt-3 text-ink-muted">
           No drafts yet.{" "}
-          <Link href="/write" className="text-ink underline">
+          <Link href="/write" prefetch={false} className="text-ink underline">
             Start writing
           </Link>
         </p>
